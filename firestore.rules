@@ -1,0 +1,91 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCustomUrl(url) {
+      return url == null
+        || url == ''
+        || (url is string && url.size() <= 2048 && url.matches('^https?://.+'));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasOnly(['notificationsEnabled', 'updatedAt'])
+        && data.notificationsEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEntry(data) {
+      return data.keys().hasOnly([
+          'anilistId',
+          'type',
+          'status',
+          'progress',
+          'isFavorite',
+          'customUrl',
+          'updatedAt'
+        ])
+        && data.anilistId is int
+        && data.anilistId > 0
+        && data.type in ['ANIME', 'MANGA']
+        && data.status in ['WATCHING', 'PLANNING', 'PAUSED', 'COMPLETED']
+        && data.progress is int
+        && data.progress >= 0
+        && data.isFavorite is bool
+        && isValidCustomUrl(data.customUrl)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPushSubscription(data) {
+      return data.keys().hasOnly(['endpoint', 'keys', 'enabled', 'updatedAt'])
+        && data.endpoint is string
+        && data.endpoint.size() <= 2048
+        && data.endpoint.matches('^https://.+')
+        && data.keys is map
+        && data.keys.keys().hasOnly(['p256dh', 'auth'])
+        && data.keys.p256dh is string
+        && data.keys.p256dh.size() > 0
+        && data.keys.p256dh.size() <= 512
+        && data.keys.auth is string
+        && data.keys.auth.size() > 0
+        && data.keys.auth.size() <= 256
+        && data.enabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      match /entries/{entryId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidEntry(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /pushSubscriptions/{subId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidPushSubscription(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Exclusivo do Firebase Admin SDK (GitHub Actions) para deduplicação de notificações
+    match /notificationLogs/{logId} {
+      allow read, write: if false;
+    }
+
+    // Bloqueio padrão para qualquer outro caminho
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

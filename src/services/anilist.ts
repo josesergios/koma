@@ -9,7 +9,7 @@ import { getCachedMediaMap, setCachedMediaList } from './cache';
 
 const ANILIST_API_URL = 'https://graphql.anilist.co';
 
-const MEDIA_FIELDS_FRAGMENT = `
+const MEDIA_CARD_FRAGMENT = `
   id
   type
   title {
@@ -45,6 +45,10 @@ const MEDIA_FIELDS_FRAGMENT = `
     timeUntilAiring
     episode
   }
+`;
+
+const MEDIA_FIELDS_FRAGMENT = `
+  ${MEDIA_CARD_FRAGMENT}
   relations {
     edges {
       relationType
@@ -78,7 +82,7 @@ const DISCOVER_MEDIA_QUERY = `
   query DiscoverMedia($type: MediaType, $sort: [MediaSort], $search: String, $perPage: Int) {
     Page(page: 1, perPage: $perPage) {
       media(type: $type, sort: $sort, search: $search, isAdult: false) {
-        ${MEDIA_FIELDS_FRAGMENT}
+        ${MEDIA_CARD_FRAGMENT}
       }
     }
   }
@@ -95,7 +99,7 @@ const SEASONAL_ANIME_QUERY = `
         sort: [POPULARITY_DESC]
         isAdult: false
       ) {
-        ${MEDIA_FIELDS_FRAGMENT}
+        ${MEDIA_CARD_FRAGMENT}
       }
     }
   }
@@ -258,10 +262,60 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
   };
 }
 
+const LIST_CACHE_KEY = 'koma:list-cache:v1';
+const LIST_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const memoryListCache = new Map<string, { items: MediaMetadata[]; cachedAt: number }>();
+
+function readListCache(key: string, allowStale = false): MediaMetadata[] | null {
+  const now = Date.now();
+  const mem = memoryListCache.get(key);
+  if (mem && (allowStale || now - mem.cachedAt < LIST_CACHE_TTL_MS)) {
+    return mem.items;
+  }
+  try {
+    const raw = globalThis.localStorage?.getItem(LIST_CACHE_KEY);
+    if (!raw) return null;
+    const store = JSON.parse(raw) as Record<string, { items: MediaMetadata[]; cachedAt: number }>;
+    const entry = store[key];
+    if (!entry || !Array.isArray(entry.items)) return null;
+    if (allowStale || now - entry.cachedAt < LIST_CACHE_TTL_MS) {
+      memoryListCache.set(key, entry);
+      return entry.items;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function writeListCache(key: string, items: MediaMetadata[]): void {
+  const entry = { items, cachedAt: Date.now() };
+  memoryListCache.set(key, entry);
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    const raw = storage.getItem(LIST_CACHE_KEY);
+    const store: Record<string, { items: MediaMetadata[]; cachedAt: number }> = raw
+      ? JSON.parse(raw)
+      : {};
+    // Keep at most 12 recent list queries in localStorage to stay lightweight
+    const keys = Object.keys(store);
+    if (keys.length >= 12) {
+      keys.sort((a, b) => (store[a]?.cachedAt ?? 0) - (store[b]?.cachedAt ?? 0));
+      delete store[keys[0]];
+    }
+    store[key] = entry;
+    storage.setItem(LIST_CACHE_KEY, JSON.stringify(store));
+  } catch {
+    // ignore quota errors
+  }
+}
+
 async function queryAniList<T>(
   query: string,
   variables: Record<string, unknown>,
-  fetchImpl: typeof fetch = globalThis.fetch
+  fetchImpl: typeof fetch = globalThis.fetch,
+  signal?: AbortSignal
 ): Promise<T> {
   let response: Response;
   try {
@@ -272,10 +326,22 @@ async function queryAniList<T>(
         Accept: 'application/json',
       },
       body: JSON.stringify({ query, variables }),
+      signal,
     });
   } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
     throw new AniListError(
-      err instanceof Error ? `Falha de rede ao acessar AniList: ${err.message}` : 'Sem conexão com o AniList.'
+      'AniList temporariamente indisponível ou limite de acessos atingido. Aguarde alguns segundos e tente novamente.',
+      429
+    );
+  }
+
+  if (response.status === 429) {
+    throw new AniListError(
+      'AniList pediu uma pausa rápida (limite de requisições). Aguarde ~15 segundos e tente novamente.',
+      429
     );
   }
 
@@ -355,7 +421,7 @@ export async function fetchMediaByIds(
 export async function searchMedia(
   query: string,
   type: MediaType,
-  options: { perPage?: number; fetchImpl?: typeof fetch } = {}
+  options: { perPage?: number; fetchImpl?: typeof fetch; signal?: AbortSignal } = {}
 ): Promise<MediaMetadata[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
@@ -368,7 +434,8 @@ export async function searchMedia(
       sort: ['POPULARITY_DESC'],
       perPage: options.perPage ?? 18,
     },
-    options.fetchImpl
+    options.fetchImpl,
+    options.signal
   );
 
   const items = data.Page.media.map(mapRawMediaToMetadata);
@@ -379,44 +446,86 @@ export async function searchMedia(
 export async function fetchRankingMedia(
   type: MediaType,
   sort: 'TRENDING_DESC' | 'POPULARITY_DESC',
-  options: { perPage?: number; fetchImpl?: typeof fetch } = {}
+  options: { perPage?: number; fetchImpl?: typeof fetch; signal?: AbortSignal } = {}
 ): Promise<MediaMetadata[]> {
-  const data = await queryAniList<{ Page: { media: RawAniListMedia[] } }>(
-    DISCOVER_MEDIA_QUERY,
-    {
-      type,
-      sort: [sort],
-      perPage: options.perPage ?? 12,
-    },
-    options.fetchImpl
-  );
+  const useCache = !options.fetchImpl;
+  const cacheKey = `ranking:${type}:${sort}`;
 
-  const items = data.Page.media.map(mapRawMediaToMetadata);
-  setCachedMediaList(items);
-  return items;
+  if (useCache) {
+    const cached = readListCache(cacheKey);
+    if (cached) return cached;
+  }
+
+  try {
+    const data = await queryAniList<{ Page: { media: RawAniListMedia[] } }>(
+      DISCOVER_MEDIA_QUERY,
+      {
+        type,
+        sort: [sort],
+        perPage: options.perPage ?? 12,
+      },
+      options.fetchImpl,
+      options.signal
+    );
+
+    const items = data.Page.media.map(mapRawMediaToMetadata);
+    setCachedMediaList(items);
+    if (useCache) writeListCache(cacheKey, items);
+    return items;
+  } catch (err) {
+    if (useCache) {
+      const stale = readListCache(cacheKey, true);
+      if (stale) return stale;
+    }
+    throw err;
+  }
 }
 
 export async function fetchSeasonalAnime(
   season: AnimeSeason,
   seasonYear: number,
-  options: { genre?: string | null; perPage?: number; fetchImpl?: typeof fetch } = {}
+  options: {
+    genre?: string | null;
+    perPage?: number;
+    fetchImpl?: typeof fetch;
+    signal?: AbortSignal;
+  } = {}
 ): Promise<MediaMetadata[]> {
+  const useCache = !options.fetchImpl;
+  const genreKey = options.genre && options.genre !== 'ALL' ? options.genre : 'ALL';
+  const cacheKey = `season:${season}:${seasonYear}:${genreKey}`;
+
+  if (useCache) {
+    const cached = readListCache(cacheKey);
+    if (cached) return cached;
+  }
+
   const variables: Record<string, unknown> = {
     season,
     seasonYear,
     perPage: options.perPage ?? 24,
   };
-  if (options.genre && options.genre !== 'ALL') {
-    variables.genre = options.genre;
+  if (genreKey !== 'ALL') {
+    variables.genre = genreKey;
   }
 
-  const data = await queryAniList<{ Page: { media: RawAniListMedia[] } }>(
-    SEASONAL_ANIME_QUERY,
-    variables,
-    options.fetchImpl
-  );
+  try {
+    const data = await queryAniList<{ Page: { media: RawAniListMedia[] } }>(
+      SEASONAL_ANIME_QUERY,
+      variables,
+      options.fetchImpl,
+      options.signal
+    );
 
-  const items = data.Page.media.map(mapRawMediaToMetadata);
-  setCachedMediaList(items);
-  return items;
+    const items = data.Page.media.map(mapRawMediaToMetadata);
+    setCachedMediaList(items);
+    if (useCache) writeListCache(cacheKey, items);
+    return items;
+  } catch (err) {
+    if (useCache) {
+      const stale = readListCache(cacheKey, true);
+      if (stale) return stale;
+    }
+    throw err;
+  }
 }

@@ -86,66 +86,63 @@ export function DiscoverView({
   const [popular, setPopular] = useState<MediaMetadata[]>([]);
   const [rankingsLoading, setRankingsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(searchInput.trim()), 400);
+    const timer = window.setTimeout(() => setDebouncedQuery(searchInput.trim()), 450);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
   useEffect(() => {
     if (mode !== 'seasonal' || debouncedQuery) return;
-    let active = true;
+    const controller = new AbortController();
     setSeasonalLoading(true);
     setError(null);
 
     fetchSeasonalAnime(seasonSel.season, seasonSel.year, {
       genre: seasonGenre,
       perPage: 24,
+      signal: controller.signal,
     })
       .then((list) => {
-        if (active) setSeasonalItems(list);
+        if (!controller.signal.aborted) setSeasonalItems(list);
       })
       .catch((err: unknown) => {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Erro ao carregar temporada.');
-        }
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : 'Erro ao carregar temporada.');
       })
       .finally(() => {
-        if (active) setSeasonalLoading(false);
+        if (!controller.signal.aborted) setSeasonalLoading(false);
       });
 
-    return () => {
-      active = false;
-    };
-  }, [mode, seasonSel, seasonGenre, debouncedQuery]);
+    return () => controller.abort();
+  }, [mode, seasonSel, seasonGenre, debouncedQuery, retryKey]);
 
   useEffect(() => {
     if (mode !== 'rankings' || debouncedQuery) return;
-    let active = true;
+    const controller = new AbortController();
     setRankingsLoading(true);
     setError(null);
 
     Promise.all([
-      fetchRankingMedia(mediaType, 'TRENDING_DESC', { perPage: 9 }),
-      fetchRankingMedia(mediaType, 'POPULARITY_DESC', { perPage: 9 }),
+      fetchRankingMedia(mediaType, 'TRENDING_DESC', { perPage: 9, signal: controller.signal }),
+      fetchRankingMedia(mediaType, 'POPULARITY_DESC', { perPage: 9, signal: controller.signal }),
     ])
       .then(([trendingList, popularList]) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setTrending(trendingList);
         setPopular(popularList);
       })
       .catch((err: unknown) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : 'Erro ao carregar rankings do AniList.');
       })
       .finally(() => {
-        if (active) setRankingsLoading(false);
+        if (!controller.signal.aborted) setRankingsLoading(false);
       });
 
-    return () => {
-      active = false;
-    };
-  }, [mode, mediaType, debouncedQuery]);
+    return () => controller.abort();
+  }, [mode, mediaType, debouncedQuery, retryKey]);
 
   useEffect(() => {
     if (!debouncedQuery) {
@@ -154,27 +151,24 @@ export function DiscoverView({
       return;
     }
 
-    let active = true;
+    const controller = new AbortController();
     setSearching(true);
     setError(null);
 
-    searchMedia(debouncedQuery, mediaType, { perPage: 15 })
+    searchMedia(debouncedQuery, mediaType, { perPage: 15, signal: controller.signal })
       .then((results) => {
-        if (active) setSearchResults(results);
+        if (!controller.signal.aborted) setSearchResults(results);
       })
       .catch((err: unknown) => {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Falha na busca do AniList.');
-        }
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : 'Falha na busca do AniList.');
       })
       .finally(() => {
-        if (active) setSearching(false);
+        if (!controller.signal.aborted) setSearching(false);
       });
 
-    return () => {
-      active = false;
-    };
-  }, [debouncedQuery, mediaType]);
+    return () => controller.abort();
+  }, [debouncedQuery, mediaType, retryKey]);
 
   const currentSeason = getCurrentAnimeSeason();
   const nextSeason = shiftAnimeSeason(currentSeason, 1);
@@ -269,9 +263,16 @@ export function DiscoverView({
       {error && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-500/30 bg-rose-950/50 px-4 py-3 text-xs text-rose-200"
+          className="on-cover flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-950/60 px-4 py-3 text-xs text-rose-100"
         >
-          {error}
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => setRetryKey((k) => k + 1)}
+            className="shrink-0 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/25"
+          >
+            Tentar novamente
+          </button>
         </div>
       )}
 

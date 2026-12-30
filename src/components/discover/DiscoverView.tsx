@@ -1,30 +1,76 @@
 import { useEffect, useState } from 'react';
-import { Check, Flame, Plus, Search, TrendingUp, X } from 'lucide-react';
-import { fetchRankingMedia, searchMedia } from '../../services/anilist';
+import {
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Plus,
+  Search,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import {
+  formatSeasonLabel,
+  getCurrentAnimeSeason,
+  shiftAnimeSeason,
+  type SeasonSelection,
+} from '../../domain/season';
+import { fetchRankingMedia, fetchSeasonalAnime, searchMedia } from '../../services/anilist';
 import { makeEntryId } from '../../types/library';
-import type { MediaMetadata, MediaType } from '../../types/media';
+import {
+  resolveMediaTitle,
+  type MediaMetadata,
+  type MediaType,
+  type TitleLanguage,
+} from '../../types/media';
 import { SkeletonGrid } from '../ui/SkeletonCard';
 
 interface DiscoverViewProps {
   libraryEntryIds: Set<string>;
+  titleLanguage: TitleLanguage;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
   onInspectMedia: (media: MediaMetadata) => void;
 }
 
+type DiscoverMode = 'seasonal' | 'rankings';
+
+const SEASON_GENRES: Array<{ value: string; label: string }> = [
+  { value: 'ALL', label: 'Todos' },
+  { value: 'Action', label: 'Ação' },
+  { value: 'Adventure', label: 'Aventura' },
+  { value: 'Comedy', label: 'Comédia' },
+  { value: 'Drama', label: 'Drama' },
+  { value: 'Fantasy', label: 'Fantasia' },
+  { value: 'Romance', label: 'Romance' },
+  { value: 'Sci-Fi', label: 'Sci-Fi' },
+  { value: 'Slice of Life', label: 'Slice of Life' },
+  { value: 'Supernatural', label: 'Sobrenatural' },
+];
+
 export function DiscoverView({
   libraryEntryIds,
+  titleLanguage,
   onQuickAdd,
   onInspectMedia,
 }: DiscoverViewProps) {
+  const [mode, setMode] = useState<DiscoverMode>('seasonal');
   const [mediaType, setMediaType] = useState<MediaType>('ANIME');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchResults, setSearchResults] = useState<MediaMetadata[]>([]);
   const [searching, setSearching] = useState(false);
 
+  // Seasonal guide state
+  const [seasonSel, setSeasonSel] = useState<SeasonSelection>(() => getCurrentAnimeSeason());
+  const [seasonGenre, setSeasonGenre] = useState<string>('ALL');
+  const [seasonalItems, setSeasonalItems] = useState<MediaMetadata[]>([]);
+  const [seasonalLoading, setSeasonalLoading] = useState(true);
+
+  // Rankings state
   const [trending, setTrending] = useState<MediaMetadata[]>([]);
   const [popular, setPopular] = useState<MediaMetadata[]>([]);
-  const [rankingsLoading, setRankingsLoading] = useState(true);
+  const [rankingsLoading, setRankingsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,7 +78,37 @@ export function DiscoverView({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  // Fetch seasonal anime
   useEffect(() => {
+    if (mode !== 'seasonal' || debouncedQuery) return;
+    let active = true;
+    setSeasonalLoading(true);
+    setError(null);
+
+    fetchSeasonalAnime(seasonSel.season, seasonSel.year, {
+      genre: seasonGenre,
+      perPage: 24,
+    })
+      .then((list) => {
+        if (active) setSeasonalItems(list);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Erro ao carregar temporada.');
+        }
+      })
+      .finally(() => {
+        if (active) setSeasonalLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [mode, seasonSel, seasonGenre, debouncedQuery]);
+
+  // Fetch rankings when in rankings mode
+  useEffect(() => {
+    if (mode !== 'rankings' || debouncedQuery) return;
     let active = true;
     setRankingsLoading(true);
     setError(null);
@@ -57,8 +133,9 @@ export function DiscoverView({
     return () => {
       active = false;
     };
-  }, [mediaType]);
+  }, [mode, mediaType, debouncedQuery]);
 
+  // Execute search
   useEffect(() => {
     if (!debouncedQuery) {
       setSearchResults([]);
@@ -88,56 +165,94 @@ export function DiscoverView({
     };
   }, [debouncedQuery, mediaType]);
 
+  const currentSeason = getCurrentAnimeSeason();
+  const nextSeason = shiftAnimeSeason(currentSeason, 1);
+
   return (
-    <section className="space-y-5">
-      {/* Search + Type Switcher */}
-      <div className="space-y-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={`Buscar ${mediaType === 'ANIME' ? 'animes' : 'mangás'} no AniList...`}
-            className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-3 pr-10 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-white/30"
-          />
-          {searchInput && (
+    <section className="space-y-4">
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          type="search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder={`Buscar ${mediaType === 'ANIME' ? 'animes' : 'mangás'} no AniList...`}
+          className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-3 pr-10 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-white/30"
+        />
+        {searchInput && (
+          <button
+            type="button"
+            onClick={() => setSearchInput('')}
+            aria-label="Limpar busca"
+            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Mode Switcher + Type Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {!debouncedQuery && (
+          <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
             <button
               type="button"
-              onClick={() => setSearchInput('')}
-              aria-label="Limpar busca"
-              className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-white"
+              onClick={() => setMode('seasonal')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                mode === 'seasonal' ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
+              }`}
+              style={
+                mode === 'seasonal'
+                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
+                  : undefined
+              }
             >
-              <X className="h-4 w-4" />
+              <CalendarDays className="h-3.5 w-3.5" />
+              Temporada
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => setMode('rankings')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                mode === 'rankings' ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
+              }`}
+              style={
+                mode === 'rankings'
+                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
+                  : undefined
+              }
+            >
+              <Flame className="h-3.5 w-3.5" />
+              Rankings
+            </button>
+          </div>
+        )}
 
-        <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
-          {(['ANIME', 'MANGA'] as const).map((type) => {
-            const active = mediaType === type;
-            return (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setMediaType(type)}
-                className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition ${
-                  active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
-                }`}
-                style={
-                  active
-                    ? {
-                        backgroundColor: 'var(--accent)',
-                        color: 'var(--accent-contrast)',
-                      }
-                    : undefined
-                }
-              >
-                {type === 'ANIME' ? 'Animes' : 'Mangás'}
-              </button>
-            );
-          })}
-        </div>
+        {(debouncedQuery || mode === 'rankings') && (
+          <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
+            {(['ANIME', 'MANGA'] as const).map((type) => {
+              const active = mediaType === type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setMediaType(type)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                    active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
+                      : undefined
+                  }
+                >
+                  {type === 'ANIME' ? 'Animes' : 'Mangás'}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {error && (
@@ -149,7 +264,7 @@ export function DiscoverView({
         </div>
       )}
 
-      {/* Search Results OR Rankings */}
+      {/* Content */}
       {debouncedQuery ? (
         <div className="space-y-3">
           <h2 className="font-display text-sm font-bold text-slate-200">
@@ -165,6 +280,95 @@ export function DiscoverView({
             <DiscoverGrid
               items={searchResults}
               libraryEntryIds={libraryEntryIds}
+              titleLanguage={titleLanguage}
+              onQuickAdd={onQuickAdd}
+              onInspectMedia={onInspectMedia}
+            />
+          )}
+        </div>
+      ) : mode === 'seasonal' ? (
+        <div className="space-y-4">
+          {/* Season Navigator */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[var(--bg-card)] p-2.5">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSeasonSel((s) => shiftAnimeSeason(s, -1))}
+                aria-label="Temporada anterior"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="min-w-28 text-center font-display text-sm font-bold text-white">
+                {formatSeasonLabel(seasonSel)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSeasonSel((s) => shiftAnimeSeason(s, 1))}
+                aria-label="Próxima temporada"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 hover:text-white"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSeasonSel(currentSeason)}
+                className="rounded-lg border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white"
+              >
+                Atual
+              </button>
+              <button
+                type="button"
+                onClick={() => setSeasonSel(nextSeason)}
+                className="rounded-lg border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white"
+              >
+                Próxima
+              </button>
+            </div>
+          </div>
+
+          {/* Genre Filter Pills */}
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+            {SEASON_GENRES.map((g) => {
+              const active = seasonGenre === g.value;
+              return (
+                <button
+                  key={g.value}
+                  type="button"
+                  onClick={() => setSeasonGenre(g.value)}
+                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    active ? '' : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                  }`}
+                  style={
+                    active
+                      ? {
+                          borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)',
+                          backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
+                          color: 'var(--accent)',
+                        }
+                      : undefined
+                  }
+                >
+                  {g.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {seasonalLoading ? (
+            <SkeletonGrid count={6} />
+          ) : seasonalItems.length === 0 ? (
+            <p className="rounded-2xl border border-white/5 bg-[var(--bg-card)]/60 p-6 text-center text-xs text-slate-400">
+              Nenhum anime encontrado para este filtro na temporada.
+            </p>
+          ) : (
+            <DiscoverGrid
+              items={seasonalItems}
+              libraryEntryIds={libraryEntryIds}
+              titleLanguage={titleLanguage}
               onQuickAdd={onQuickAdd}
               onInspectMedia={onInspectMedia}
             />
@@ -183,6 +387,7 @@ export function DiscoverView({
               <DiscoverGrid
                 items={trending}
                 libraryEntryIds={libraryEntryIds}
+                titleLanguage={titleLanguage}
                 onQuickAdd={onQuickAdd}
                 onInspectMedia={onInspectMedia}
               />
@@ -200,6 +405,7 @@ export function DiscoverView({
               <DiscoverGrid
                 items={popular}
                 libraryEntryIds={libraryEntryIds}
+                titleLanguage={titleLanguage}
                 onQuickAdd={onQuickAdd}
                 onInspectMedia={onInspectMedia}
               />
@@ -214,6 +420,7 @@ export function DiscoverView({
 interface DiscoverGridProps {
   items: MediaMetadata[];
   libraryEntryIds: Set<string>;
+  titleLanguage: TitleLanguage;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
   onInspectMedia: (media: MediaMetadata) => void;
 }
@@ -221,6 +428,7 @@ interface DiscoverGridProps {
 function DiscoverGrid({
   items,
   libraryEntryIds,
+  titleLanguage,
   onQuickAdd,
   onInspectMedia,
 }: DiscoverGridProps) {
@@ -229,6 +437,8 @@ function DiscoverGrid({
       {items.map((media) => {
         const entryId = makeEntryId(media.type, media.id);
         const alreadyAdded = libraryEntryIds.has(entryId);
+        const displayTitle = resolveMediaTitle(media, titleLanguage);
+
         return (
           <article
             key={entryId}
@@ -238,13 +448,13 @@ function DiscoverGrid({
               <button
                 type="button"
                 onClick={() => onInspectMedia(media)}
-                aria-label={`Ver detalhes de ${media.title}`}
+                aria-label={`Ver detalhes de ${displayTitle}`}
                 className="block h-full w-full text-left focus:outline-none"
               >
                 {media.coverImage && (
                   <img
                     src={media.coverImage}
-                    alt={media.title}
+                    alt={displayTitle}
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                   />
@@ -258,6 +468,11 @@ function DiscoverGrid({
                   {media.averageScore}%
                 </span>
               )}
+              {media.nextAiringEpisode && (
+                <span className="pointer-events-none absolute bottom-2 left-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                  Ep {media.nextAiringEpisode.episode}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
@@ -267,16 +482,18 @@ function DiscoverGrid({
                   onClick={() => onInspectMedia(media)}
                   className="line-clamp-2 text-left text-xs font-semibold leading-snug text-slate-100 transition hover:text-white"
                 >
-                  {media.title}
+                  {displayTitle}
                 </button>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  {media.type === 'ANIME'
-                    ? media.episodes
-                      ? `${media.episodes} eps`
-                      : 'Em lançamento'
-                    : media.chapters
-                      ? `${media.chapters} caps`
-                      : 'Em publicação'}
+                <p className="mt-1 truncate text-[11px] text-slate-400">
+                  {media.studio
+                    ? media.studio
+                    : media.type === 'ANIME'
+                      ? media.episodes
+                        ? `${media.episodes} eps`
+                        : 'Em lançamento'
+                      : media.chapters
+                        ? `${media.chapters} caps`
+                        : 'Em publicação'}
                 </p>
               </div>
 

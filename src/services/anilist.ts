@@ -1,4 +1,10 @@
-import type { MediaMetadata, MediaReleaseStatus, MediaType } from '../types/media';
+import type {
+  AnimeSeason,
+  MediaMetadata,
+  MediaRelationItem,
+  MediaReleaseStatus,
+  MediaType,
+} from '../types/media';
 import { getCachedMediaMap, setCachedMediaList } from './cache';
 
 const ANILIST_API_URL = 'https://graphql.anilist.co';
@@ -25,10 +31,36 @@ const MEDIA_FIELDS_FRAGMENT = `
   averageScore
   genres
   siteUrl
+  studios(isMain: true) {
+    nodes {
+      name
+    }
+  }
+  trailer {
+    id
+    site
+  }
   nextAiringEpisode {
     airingAt
     timeUntilAiring
     episode
+  }
+  relations {
+    edges {
+      relationType
+      node {
+        id
+        type
+        title {
+          userPreferred
+          romaji
+          english
+        }
+        coverImage {
+          large
+        }
+      }
+    }
   }
 `;
 
@@ -46,6 +78,23 @@ const DISCOVER_MEDIA_QUERY = `
   query DiscoverMedia($type: MediaType, $sort: [MediaSort], $search: String, $perPage: Int) {
     Page(page: 1, perPage: $perPage) {
       media(type: $type, sort: $sort, search: $search, isAdult: false) {
+        ${MEDIA_FIELDS_FRAGMENT}
+      }
+    }
+  }
+`;
+
+const SEASONAL_ANIME_QUERY = `
+  query SeasonalAnime($season: MediaSeason, $seasonYear: Int, $genre: String, $perPage: Int) {
+    Page(page: 1, perPage: $perPage) {
+      media(
+        type: ANIME
+        season: $season
+        seasonYear: $seasonYear
+        genre: $genre
+        sort: [POPULARITY_DESC]
+        isAdult: false
+      ) {
         ${MEDIA_FIELDS_FRAGMENT}
       }
     }
@@ -74,10 +123,34 @@ interface RawAniListMedia {
   averageScore?: number | null;
   genres?: string[] | null;
   siteUrl?: string | null;
+  studios?: {
+    nodes?: Array<{ name?: string | null }>;
+  } | null;
+  trailer?: {
+    id?: string | null;
+    site?: string | null;
+  } | null;
   nextAiringEpisode?: {
     airingAt: number;
     timeUntilAiring: number;
     episode: number;
+  } | null;
+  relations?: {
+    edges?: Array<{
+      relationType?: string | null;
+      node?: {
+        id: number;
+        type: MediaType | string;
+        title?: {
+          userPreferred?: string | null;
+          romaji?: string | null;
+          english?: string | null;
+        } | null;
+        coverImage?: {
+          large?: string | null;
+        } | null;
+      } | null;
+    }>;
   } | null;
 }
 
@@ -100,6 +173,53 @@ export function stripHtmlTags(text: string | null | undefined): string | null {
   return text.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 }
 
+const RELEVANT_RELATIONS = new Set([
+  'SEQUEL',
+  'PREQUEL',
+  'ADAPTATION',
+  'SOURCE',
+  'SIDE_STORY',
+  'SPIN_OFF',
+  'PARENT',
+]);
+
+function mapTrailerUrl(trailer: RawAniListMedia['trailer']): string | null {
+  if (!trailer?.id || !trailer?.site) return null;
+  const site = trailer.site.toLowerCase();
+  if (site === 'youtube') {
+    return `https://www.youtube.com/watch?v=${encodeURIComponent(trailer.id)}`;
+  }
+  if (site === 'dailymotion') {
+    return `https://www.dailymotion.com/video/${encodeURIComponent(trailer.id)}`;
+  }
+  return null;
+}
+
+function mapRelations(raw: RawAniListMedia['relations']): MediaRelationItem[] {
+  const edges = raw?.edges ?? [];
+  const items: MediaRelationItem[] = [];
+  for (const edge of edges) {
+    const node = edge.node;
+    const rel = edge.relationType ?? '';
+    if (!node || !RELEVANT_RELATIONS.has(rel)) continue;
+    if (node.type !== 'ANIME' && node.type !== 'MANGA') continue;
+
+    items.push({
+      relationType: rel,
+      id: node.id,
+      type: node.type,
+      title:
+        node.title?.userPreferred ||
+        node.title?.romaji ||
+        node.title?.english ||
+        `Obra #${node.id}`,
+      coverImage: node.coverImage?.large || '',
+    });
+    if (items.length >= 8) break;
+  }
+  return items;
+}
+
 export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
   const title =
     raw.title?.userPreferred ||
@@ -112,6 +232,8 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
     id: raw.id,
     type: raw.type,
     title,
+    romajiTitle: raw.title?.romaji ?? null,
+    englishTitle: raw.title?.english ?? null,
     nativeTitle: raw.title?.native ?? null,
     coverImage: raw.coverImage?.extraLarge || raw.coverImage?.large || '',
     coverColor: raw.coverImage?.color ?? null,
@@ -122,6 +244,8 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
     status: raw.status ?? 'FINISHED',
     averageScore: raw.averageScore ?? null,
     genres: raw.genres ?? [],
+    studio: raw.studios?.nodes?.[0]?.name ?? null,
+    trailerUrl: mapTrailerUrl(raw.trailer),
     siteUrl: raw.siteUrl ?? null,
     nextAiringEpisode: raw.nextAiringEpisode
       ? {
@@ -130,6 +254,7 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
           episode: raw.nextAiringEpisode.episode,
         }
       : null,
+    relations: mapRelations(raw.relations),
   };
 }
 
@@ -170,10 +295,6 @@ async function queryAniList<T>(
   return payload.data;
 }
 
-/**
- * Fetches metadata for a batch of AniList IDs using 6h localStorage cache first.
- * Falls back gracefully to stale cache entries when offline or rate-limited.
- */
 export async function fetchMediaByIds(
   ids: number[],
   options: { fetchImpl?: typeof fetch; forceRefresh?: boolean; storage?: Storage } = {}
@@ -195,7 +316,6 @@ export async function fetchMediaByIds(
   const fetched: MediaMetadata[] = [];
 
   try {
-    // AniList Page supports up to 50 items per request
     const chunkSize = 50;
     for (let i = 0; i < missingIds.length; i += chunkSize) {
       const chunk = missingIds.slice(i, i + chunkSize);
@@ -216,7 +336,6 @@ export async function fetchMediaByIds(
       setCachedMediaList(fetched, { storage: options.storage });
     }
   } catch (err) {
-    // Fallback to stale cache entries if available so offline experience still renders
     const stale = getCachedMediaMap(missingIds, {
       allowStale: true,
       storage: options.storage,
@@ -269,6 +388,31 @@ export async function fetchRankingMedia(
       sort: [sort],
       perPage: options.perPage ?? 12,
     },
+    options.fetchImpl
+  );
+
+  const items = data.Page.media.map(mapRawMediaToMetadata);
+  setCachedMediaList(items);
+  return items;
+}
+
+export async function fetchSeasonalAnime(
+  season: AnimeSeason,
+  seasonYear: number,
+  options: { genre?: string | null; perPage?: number; fetchImpl?: typeof fetch } = {}
+): Promise<MediaMetadata[]> {
+  const variables: Record<string, unknown> = {
+    season,
+    seasonYear,
+    perPage: options.perPage ?? 24,
+  };
+  if (options.genre && options.genre !== 'ALL') {
+    variables.genre = options.genre;
+  }
+
+  const data = await queryAniList<{ Page: { media: RawAniListMedia[] } }>(
+    SEASONAL_ANIME_QUERY,
+    variables,
     options.fetchImpl
   );
 

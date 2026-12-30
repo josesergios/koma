@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bell, BellOff, CalendarClock, ExternalLink } from 'lucide-react';
-import { buildRadarReleases } from '../../domain/schedule';
+import { buildRadarReleases, type RadarReleaseItem } from '../../domain/schedule';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import type { EnrichedLibraryEntry } from '../../types/library';
 
@@ -12,6 +12,21 @@ interface RadarViewProps {
   isSignedIn: boolean;
   onTogglePush: () => void;
   onInspectEntryId: (entryId: string) => void;
+}
+
+function getDayGroupLabel(airingAtMs: number, nowMs: number, weekdayLabel: string): string {
+  const airing = new Date(airingAtMs);
+  const today = new Date(nowMs);
+  const tomorrow = new Date(nowMs + 86_400_000);
+
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  if (sameDay(airing, today)) return `Hoje • ${weekdayLabel}`;
+  if (sameDay(airing, tomorrow)) return `Amanhã • ${weekdayLabel}`;
+  return weekdayLabel;
 }
 
 export function RadarView({
@@ -30,7 +45,21 @@ export function RadarView({
     return () => window.clearInterval(timer);
   }, []);
 
-  const releases = useMemo(() => buildRadarReleases(items, nowMs), [items, nowMs]);
+  const groupedReleases = useMemo(() => {
+    const releases = buildRadarReleases(items, nowMs);
+    const groups: Array<{ label: string; items: RadarReleaseItem[] }> = [];
+
+    for (const item of releases) {
+      const label = getDayGroupLabel(item.airingAtMs, nowMs, item.weekdayLabel);
+      const last = groups[groups.length - 1];
+      if (last && last.label === label) {
+        last.items.push(item);
+      } else {
+        groups.push({ label, items: [item] });
+      }
+    }
+    return groups;
+  }, [items, nowMs]);
 
   return (
     <section className="space-y-4">
@@ -84,86 +113,95 @@ export function RadarView({
         </button>
       </div>
 
-      {/* Releases List */}
-      {releases.length === 0 ? (
+      {/* Grouped Releases by Day */}
+      {groupedReleases.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-white/10 bg-[var(--bg-card)]/60 px-6 py-12 text-center">
           <CalendarClock className="mx-auto h-8 w-8 text-slate-500" />
           <p className="mt-3 font-display text-sm font-semibold text-white">
             Nenhum anime em lançamento na sua estante
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Adicione animes da temporada atual em Descobrir para ver a contagem regressiva aqui.
+            Adicione animes da temporada atual em Descobrir para ver o calendário aqui.
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {releases.map((item) => {
-            const href = getSafeExternalHref(item.customUrl) ?? getSafeExternalHref(item.siteUrl);
-            return (
-              <article
-                key={item.entryId}
-                className="flex items-center gap-3.5 rounded-2xl border border-white/5 bg-[var(--bg-card)] p-3 transition hover:border-white/15"
-              >
-                <button
-                  type="button"
-                  onClick={() => onInspectEntryId(item.entryId)}
-                  aria-label={`Ver detalhes de ${item.title}`}
-                  className="aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl bg-black/40 text-left focus:outline-none"
-                >
-                  {item.coverImage && (
-                    <img
-                      src={item.coverImage}
-                      alt={item.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition hover:scale-105"
-                    />
-                  )}
-                </button>
+        <div className="space-y-5">
+          {groupedReleases.map((group) => (
+            <div key={group.label} className="space-y-2.5">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">
+                {group.label}
+              </h3>
 
-                <div className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => onInspectEntryId(item.entryId)}
-                    className="block max-w-full truncate text-left font-display text-sm font-bold text-white transition hover:underline"
-                  >
-                    {item.title}
-                  </button>
-                  <p className="mt-0.5 text-xs text-slate-300">
-                    Episódio{' '}
-                    <span className="font-semibold" style={{ color: 'var(--accent)' }}>
-                      #{item.episode}
-                    </span>
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="rounded-lg bg-[var(--bg-app)] px-2.5 py-1 font-medium text-slate-300">
-                      {item.weekdayLabel} • {item.timeLabel}
-                    </span>
-                    <span
-                      className="rounded-lg px-2.5 py-1 font-semibold"
-                      style={{
-                        backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
-                        color: 'var(--accent)',
-                      }}
+              <div className="space-y-2.5">
+                {group.items.map((item) => {
+                  const href =
+                    getSafeExternalHref(item.customUrl) ?? getSafeExternalHref(item.siteUrl);
+                  return (
+                    <article
+                      key={item.entryId}
+                      className="flex items-center gap-3.5 rounded-2xl border border-white/5 bg-[var(--bg-card)] p-3 transition hover:border-white/15"
                     >
-                      Em {item.countdownLabel}
-                    </span>
-                  </div>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => onInspectEntryId(item.entryId)}
+                        aria-label={`Ver detalhes de ${item.title}`}
+                        className="aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl bg-black/40 text-left focus:outline-none"
+                      >
+                        {item.coverImage && (
+                          <img
+                            src={item.coverImage}
+                            alt={item.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition hover:scale-105"
+                          />
+                        )}
+                      </button>
 
-                {href && (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Abrir ${item.title}`}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                )}
-              </article>
-            );
-          })}
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          onClick={() => onInspectEntryId(item.entryId)}
+                          className="block max-w-full truncate text-left font-display text-sm font-bold text-white transition hover:underline"
+                        >
+                          {item.title}
+                        </button>
+                        <p className="mt-0.5 text-xs text-slate-300">
+                          Episódio{' '}
+                          <span className="font-semibold" style={{ color: 'var(--accent)' }}>
+                            #{item.episode}
+                          </span>{' '}
+                          • {item.timeLabel}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                          <span
+                            className="rounded-lg px-2.5 py-1 font-semibold"
+                            style={{
+                              backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
+                              color: 'var(--accent)',
+                            }}
+                          >
+                            Em {item.countdownLabel}
+                          </span>
+                        </div>
+                      </div>
+
+                      {href && (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Abrir ${item.title}`}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </a>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </section>

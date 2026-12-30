@@ -20,6 +20,8 @@ interface FirestoreEntryDoc {
   progress: number;
   isFavorite: boolean;
   customUrl: string | null;
+  rating?: number | null;
+  notes?: string | null;
   updatedAt?: Timestamp | null;
 }
 
@@ -30,6 +32,8 @@ export interface UpsertEntryInput {
   progress: number;
   isFavorite: boolean;
   customUrl: string | null;
+  rating?: number | null;
+  notes?: string | null;
 }
 
 export function subscribeToUserLibrary(
@@ -57,6 +61,8 @@ export function subscribeToUserLibrary(
           progress: data.progress,
           isFavorite: Boolean(data.isFavorite),
           customUrl: data.customUrl ?? null,
+          rating: typeof data.rating === 'number' ? data.rating : null,
+          notes: typeof data.notes === 'string' ? data.notes : null,
           updatedAt: data.updatedAt?.toMillis() ?? Date.now(),
         };
       });
@@ -82,6 +88,15 @@ export async function upsertLibraryEntry(
     throw new Error(sanitized.error ?? 'URL personalizada inválida.');
   }
 
+  const cleanRating =
+    typeof input.rating === 'number' && Number.isFinite(input.rating)
+      ? Math.max(1, Math.min(10, Math.floor(input.rating)))
+      : null;
+  const cleanNotes =
+    typeof input.notes === 'string' && input.notes.trim()
+      ? input.notes.trim().slice(0, 500)
+      : null;
+
   const entryId = makeEntryId(input.type, input.anilistId);
   const entryRef = doc(db, 'users', userId, 'entries', entryId);
 
@@ -92,6 +107,8 @@ export async function upsertLibraryEntry(
     progress: Math.max(0, Math.floor(input.progress)),
     isFavorite: Boolean(input.isFavorite),
     customUrl: sanitized.url,
+    rating: cleanRating,
+    notes: cleanNotes,
     updatedAt: serverTimestamp(),
   });
 }

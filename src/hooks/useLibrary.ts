@@ -73,6 +73,8 @@ export function useLibrary(userId: string | null) {
         const nextEntry: LibraryEntry = {
           id,
           ...input,
+          rating: input.rating ?? null,
+          notes: input.notes ?? null,
           updatedAt: Date.now(),
         };
         const exists = prev.some((e) => e.id === id);
@@ -101,9 +103,9 @@ export function useLibrary(userId: string | null) {
   );
 
   const incrementEntry = useCallback(
-    async (entry: LibraryEntry, media: MediaMetadata | null) => {
+    async (entry: LibraryEntry, media: MediaMetadata | null, delta = 1) => {
       const total = getMediaTotalUnits(media);
-      const result = computeIncrementProgress(entry, total, 1);
+      const result = computeIncrementProgress(entry, total, delta);
       await saveEntry({
         anilistId: entry.anilistId,
         type: entry.type,
@@ -111,6 +113,8 @@ export function useLibrary(userId: string | null) {
         progress: result.progress,
         isFavorite: entry.isFavorite,
         customUrl: entry.customUrl,
+        rating: entry.rating ?? null,
+        notes: entry.notes ?? null,
       });
       return result;
     },
@@ -126,13 +130,15 @@ export function useLibrary(userId: string | null) {
         progress: entry.progress,
         isFavorite: !entry.isFavorite,
         customUrl: entry.customUrl,
+        rating: entry.rating ?? null,
+        notes: entry.notes ?? null,
       });
     },
     [saveEntry]
   );
 
   const addFromMedia = useCallback(
-    async (media: MediaMetadata, status: EntryStatus = 'WATCHING') => {
+    async (media: Pick<MediaMetadata, 'id' | 'type'>, status: EntryStatus = 'WATCHING') => {
       await saveEntry({
         anilistId: media.id,
         type: media.type,
@@ -140,7 +146,18 @@ export function useLibrary(userId: string | null) {
         progress: 0,
         isFavorite: false,
         customUrl: null,
+        rating: null,
+        notes: null,
       });
+    },
+    [saveEntry]
+  );
+
+  const importEntries = useCallback(
+    async (items: UpsertEntryInput[]) => {
+      for (const item of items) {
+        await saveEntry(item);
+      }
     },
     [saveEntry]
   );
@@ -154,5 +171,6 @@ export function useLibrary(userId: string | null) {
     incrementEntry,
     toggleFavorite,
     addFromMedia,
+    importEntries,
   };
 }

@@ -6,6 +6,8 @@ const SAMPLE_MEDIA: MediaMetadata = {
   id: 21,
   type: 'ANIME',
   title: 'One Piece',
+  romajiTitle: 'ONE PIECE',
+  englishTitle: 'One Piece',
   nativeTitle: 'ワンピース',
   coverImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx21.jpg',
   coverColor: '#e4a15d',
@@ -16,12 +18,15 @@ const SAMPLE_MEDIA: MediaMetadata = {
   status: 'RELEASING',
   averageScore: 88,
   genres: ['Action', 'Adventure'],
+  studio: 'Toei Animation',
+  trailerUrl: null,
   siteUrl: 'https://anilist.co/anime/21',
   nextAiringEpisode: {
     airingAt: 1735600000,
     timeUntilAiring: 3600,
     episode: 1125,
   },
+  relations: [],
 };
 
 describe('media localStorage cache', () => {
@@ -59,7 +64,7 @@ describe('media localStorage cache', () => {
   });
 
   it('recovers gracefully when localStorage contains corrupted JSON', () => {
-    localStorage.setItem('koma:media-cache:v2', '{invalid-json');
+    localStorage.setItem('koma:media-cache:v3', '{invalid-json');
 
     const { hits, missingIds } = getCachedMediaMap([21]);
     expect(hits.size).toBe(0);

@@ -16,6 +16,18 @@ service cloud.firestore {
         || (url is string && url.size() <= 2048 && url.matches('^https?://.+'));
     }
 
+    function isValidOptionalRating(data) {
+      return !('rating' in data)
+        || data.rating == null
+        || (data.rating is int && data.rating >= 1 && data.rating <= 10);
+    }
+
+    function isValidOptionalNotes(data) {
+      return !('notes' in data)
+        || data.notes == null
+        || (data.notes is string && data.notes.size() <= 500);
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasOnly(['notificationsEnabled', 'updatedAt'])
         && data.notificationsEnabled is bool
@@ -30,6 +42,8 @@ service cloud.firestore {
           'progress',
           'isFavorite',
           'customUrl',
+          'rating',
+          'notes',
           'updatedAt'
         ])
         && data.anilistId is int
@@ -40,6 +54,8 @@ service cloud.firestore {
         && data.progress >= 0
         && data.isFavorite is bool
         && isValidCustomUrl(data.customUrl)
+        && isValidOptionalRating(data)
+        && isValidOptionalNotes(data)
         && data.updatedAt is timestamp;
     }
 

@@ -4,6 +4,7 @@ import {
   Copy,
   ExternalLink,
   Languages,
+  Play,
   Plus,
   SlidersHorizontal,
   Star,
@@ -11,16 +12,25 @@ import {
 } from 'lucide-react';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import { getCachedSynopsisPt, translateSynopsisToPt } from '../../services/translate';
-import type { LibraryEntry } from '../../types/library';
-import type { MediaMetadata, MediaReleaseStatus } from '../../types/media';
+import { makeEntryId, type LibraryEntry } from '../../types/library';
+import {
+  resolveMediaTitle,
+  type MediaMetadata,
+  type MediaRelationItem,
+  type MediaReleaseStatus,
+  type TitleLanguage,
+} from '../../types/media';
 
 interface MediaDetailModalProps {
   media: MediaMetadata;
   entry?: LibraryEntry | null;
+  libraryEntryIds: Set<string>;
+  titleLanguage: TitleLanguage;
   onClose: () => void;
   onCopyTitle: (title: string) => void;
-  onQuickAdd?: (media: MediaMetadata) => Promise<void>;
+  onQuickAdd?: (media: Pick<MediaMetadata, 'id' | 'type' | 'title'>) => Promise<void>;
   onOpenEdit?: (entry: LibraryEntry) => void;
+  onSelectRelation?: (relation: MediaRelationItem) => void;
 }
 
 const RELEASE_STATUS_LABEL: Record<MediaReleaseStatus, string> = {
@@ -31,13 +41,26 @@ const RELEASE_STATUS_LABEL: Record<MediaReleaseStatus, string> = {
   HIATUS: 'Em hiato',
 };
 
+const RELATION_LABELS: Record<string, string> = {
+  SEQUEL: 'Sequência',
+  PREQUEL: 'Prequela',
+  ADAPTATION: 'Adaptação',
+  SOURCE: 'Obra original',
+  SIDE_STORY: 'História paralela',
+  SPIN_OFF: 'Spin-off',
+  PARENT: 'Principal',
+};
+
 export function MediaDetailModal({
   media,
   entry,
+  libraryEntryIds,
+  titleLanguage,
   onClose,
   onCopyTitle,
   onQuickAdd,
   onOpenEdit,
+  onSelectRelation,
 }: MediaDetailModalProps) {
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -48,9 +71,15 @@ export function MediaDetailModal({
   const [translating, setTranslating] = useState(false);
   const [translateFailed, setTranslateFailed] = useState(false);
 
+  const displayTitle = resolveMediaTitle(media, titleLanguage);
+
   useEffect(() => {
     const original = media.description;
-    if (!original) return;
+    setShowOriginal(false);
+    if (!original) {
+      setTranslatedSynopsis(null);
+      return;
+    }
 
     const cached = getCachedSynopsisPt(media.id);
     if (cached) {
@@ -61,6 +90,7 @@ export function MediaDetailModal({
     }
 
     let active = true;
+    setTranslatedSynopsis(null);
     setTranslating(true);
     setTranslateFailed(false);
 
@@ -97,14 +127,15 @@ export function MediaDetailModal({
 
   const safeAniListUrl = getSafeExternalHref(media.siteUrl);
   const safeCustomUrl = getSafeExternalHref(entry?.customUrl);
+  const safeTrailerUrl = getSafeExternalHref(media.trailerUrl);
 
   const handleCopy = async () => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(media.title);
+        await navigator.clipboard.writeText(displayTitle);
       } else {
         const el = document.createElement('textarea');
-        el.value = media.title;
+        el.value = displayTitle;
         el.style.position = 'fixed';
         el.style.opacity = '0';
         document.body.appendChild(el);
@@ -113,10 +144,10 @@ export function MediaDetailModal({
         document.body.removeChild(el);
       }
       setCopied(true);
-      onCopyTitle(media.title);
+      onCopyTitle(displayTitle);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      onCopyTitle(media.title);
+      onCopyTitle(displayTitle);
     }
   };
 
@@ -124,7 +155,7 @@ export function MediaDetailModal({
     if (!onQuickAdd) return;
     setAdding(true);
     try {
-      await onQuickAdd(media);
+      await onQuickAdd({ id: media.id, type: media.type, title: displayTitle });
     } finally {
       setAdding(false);
     }
@@ -185,7 +216,7 @@ export function MediaDetailModal({
               {media.coverImage && (
                 <img
                   src={media.coverImage}
-                  alt={media.title}
+                  alt={displayTitle}
                   className="h-full w-full object-cover"
                 />
               )}
@@ -198,16 +229,22 @@ export function MediaDetailModal({
                 </span>
                 <span className="text-slate-500">•</span>
                 <span className="text-slate-300">{RELEASE_STATUS_LABEL[media.status]}</span>
+                {media.studio && (
+                  <>
+                    <span className="text-slate-500">•</span>
+                    <span className="truncate text-slate-300">{media.studio}</span>
+                  </>
+                )}
               </div>
 
               <h2
                 id="media-detail-title"
                 className="mt-1 font-display text-base font-extrabold leading-snug text-white sm:text-lg"
               >
-                {media.title}
+                {displayTitle}
               </h2>
 
-              {media.nativeTitle && (
+              {media.nativeTitle && media.nativeTitle !== displayTitle && (
                 <p className="mt-0.5 truncate text-xs text-slate-400">{media.nativeTitle}</p>
               )}
             </div>
@@ -216,7 +253,7 @@ export function MediaDetailModal({
           {/* Quick Info Row */}
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
             {media.averageScore !== null && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 font-semibold text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 font-semibold text-amber-400">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 {media.averageScore}%
               </span>
@@ -224,7 +261,7 @@ export function MediaDetailModal({
             <span className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
               {unitsText}
             </span>
-            {media.nextAiringEpisode && (
+            {entry?.rating && (
               <span
                 className="rounded-xl px-2.5 py-1 font-semibold"
                 style={{
@@ -232,12 +269,12 @@ export function MediaDetailModal({
                   color: 'var(--accent)',
                 }}
               >
-                Próx.: Ep. {media.nextAiringEpisode.episode}
+                Sua nota: {entry.rating}/10
               </span>
             )}
           </div>
 
-          {/* Copy Name + External Links */}
+          {/* Copy Name + Trailer + External Links */}
           <div className="mt-3.5 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -256,6 +293,18 @@ export function MediaDetailModal({
                 </>
               )}
             </button>
+
+            {safeTrailerUrl && (
+              <a
+                href={safeTrailerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/25 hover:text-white"
+              >
+                <Play className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                Trailer
+              </a>
+            )}
 
             {safeAniListUrl && (
               <a
@@ -281,6 +330,16 @@ export function MediaDetailModal({
               </a>
             )}
           </div>
+
+          {/* Personal Note */}
+          {entry?.notes && (
+            <div className="mt-4 rounded-2xl border border-white/10 bg-[var(--bg-app)] p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Sua anotação
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-200">{entry.notes}</p>
+            </div>
+          )}
 
           {/* Genres */}
           {media.genres.length > 0 && (
@@ -339,6 +398,74 @@ export function MediaDetailModal({
                   : translatedSynopsis}
             </p>
           </div>
+
+          {/* Related Works (Sequels, Prequels, Manga Adaptation) */}
+          {media.relations.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Obras relacionadas
+              </h3>
+              <div className="no-scrollbar mt-2 flex gap-2.5 overflow-x-auto pb-1">
+                {media.relations.map((rel) => {
+                  const relEntryId = makeEntryId(rel.type, rel.id);
+                  const inLibrary = libraryEntryIds.has(relEntryId);
+                  return (
+                    <div
+                      key={`${rel.relationType}_${relEntryId}`}
+                      className="flex w-28 shrink-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[var(--bg-app)]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onSelectRelation?.(rel)}
+                        className="relative aspect-[2/3] w-full overflow-hidden bg-black/40 text-left"
+                      >
+                        {rel.coverImage && (
+                          <img
+                            src={rel.coverImage}
+                            alt={rel.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        )}
+                        <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                          {RELATION_LABELS[rel.relationType] ?? rel.relationType}
+                        </span>
+                      </button>
+                      <div className="flex flex-1 flex-col justify-between gap-1.5 p-2">
+                        <p className="line-clamp-2 text-[11px] font-semibold leading-tight text-slate-200">
+                          {rel.title}
+                        </p>
+                        {onQuickAdd && (
+                          <button
+                            type="button"
+                            disabled={inLibrary}
+                            onClick={() =>
+                              void onQuickAdd({ id: rel.id, type: rel.type, title: rel.title })
+                            }
+                            className={`inline-flex w-full items-center justify-center gap-1 rounded-lg py-1 text-[10px] font-semibold ${
+                              inLibrary
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                            }`}
+                          >
+                            {inLibrary ? (
+                              <>
+                                <Check className="h-3 w-3" /> Na estante
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="h-3 w-3" /> Adicionar
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer Action */}

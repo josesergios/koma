@@ -1,9 +1,15 @@
 import { useCallback, useState } from 'react';
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastItem {
   id: number;
   message: string;
   tone: 'info' | 'success' | 'error';
+  action?: ToastAction;
 }
 
 let toastSeq = 1;
@@ -16,10 +22,10 @@ export function useToast() {
   }, []);
 
   const pushToast = useCallback(
-    (message: string, tone: ToastItem['tone'] = 'info') => {
+    (message: string, tone: ToastItem['tone'] = 'info', action?: ToastAction) => {
       const id = toastSeq++;
-      setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
-      window.setTimeout(() => dismiss(id), 3200);
+      setToasts((prev) => [...prev.slice(-2), { id, message, tone, action }]);
+      window.setTimeout(() => dismiss(id), action ? 4500 : 3200);
     },
     [dismiss]
   );

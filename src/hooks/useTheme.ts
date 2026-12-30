@@ -1,38 +1,66 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_THEME_ID, getThemeById, type ThemeId } from '../domain/theme';
+import {
+  DEFAULT_THEME_ID,
+  getThemeById,
+  type LibraryLayout,
+  type LibrarySort,
+  type ThemeId,
+} from '../domain/theme';
+import type { TitleLanguage } from '../types/media';
 
-const THEME_STORAGE_KEY = 'koma:theme:v1';
-const DYNAMIC_COLOR_KEY = 'koma:dynamic-colors:v1';
+const PREFS_KEY = 'koma:prefs:v1';
 
-function readStoredTheme(): ThemeId {
-  try {
-    const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === 'crimson' || raw === 'amber' || raw === 'midnight') {
-      return raw;
-    }
-  } catch {
-    // ignore storage access issues
-  }
-  return DEFAULT_THEME_ID;
+interface StoredPreferences {
+  themeId: ThemeId;
+  dynamicColors: boolean;
+  libraryLayout: LibraryLayout;
+  titleLanguage: TitleLanguage;
+  sortBy: LibrarySort;
 }
 
-function readDynamicColors(): boolean {
+const DEFAULT_PREFS: StoredPreferences = {
+  themeId: DEFAULT_THEME_ID,
+  dynamicColors: true,
+  libraryLayout: 'grid2',
+  titleLanguage: 'romaji',
+  sortBy: 'recent',
+};
+
+function readPrefs(): StoredPreferences {
   try {
-    const raw = localStorage.getItem(DYNAMIC_COLOR_KEY);
-    if (raw === 'false') return false;
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    const parsed = JSON.parse(raw) as Partial<StoredPreferences>;
+    return {
+      themeId: getThemeById(parsed.themeId).id,
+      dynamicColors: parsed.dynamicColors ?? true,
+      libraryLayout:
+        parsed.libraryLayout === 'grid3' || parsed.libraryLayout === 'list'
+          ? parsed.libraryLayout
+          : 'grid2',
+      titleLanguage:
+        parsed.titleLanguage === 'english' || parsed.titleLanguage === 'native'
+          ? parsed.titleLanguage
+          : 'romaji',
+      sortBy:
+        parsed.sortBy === 'title' ||
+        parsed.sortBy === 'progress' ||
+        parsed.sortBy === 'score'
+          ? parsed.sortBy
+          : 'recent',
+    };
   } catch {
-    // ignore
+    return DEFAULT_PREFS;
   }
-  return true;
 }
 
 export function useTheme() {
-  const [themeId, setThemeIdState] = useState<ThemeId>(readStoredTheme);
-  const [dynamicColors, setDynamicColorsState] = useState<boolean>(readDynamicColors);
+  const [prefs, setPrefs] = useState<StoredPreferences>(readPrefs);
 
   useEffect(() => {
-    const theme = getThemeById(themeId);
+    const theme = getThemeById(prefs.themeId);
     document.documentElement.dataset.theme = theme.id;
+    document.documentElement.classList.toggle('dark', !theme.isLight);
 
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
@@ -40,33 +68,44 @@ export function useTheme() {
     }
 
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme.id);
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
     } catch {
       // ignore
     }
-  }, [themeId]);
+  }, [prefs]);
 
-  const setThemeId = useCallback((next: ThemeId) => {
-    setThemeIdState(next);
-  }, []);
-
-  const toggleDynamicColors = useCallback(() => {
-    setDynamicColorsState((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(DYNAMIC_COLOR_KEY, String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
+  const setThemeId = useCallback(
+    (themeId: ThemeId) => setPrefs((p) => ({ ...p, themeId })),
+    []
+  );
+  const toggleDynamicColors = useCallback(
+    () => setPrefs((p) => ({ ...p, dynamicColors: !p.dynamicColors })),
+    []
+  );
+  const setLibraryLayout = useCallback(
+    (libraryLayout: LibraryLayout) => setPrefs((p) => ({ ...p, libraryLayout })),
+    []
+  );
+  const setTitleLanguage = useCallback(
+    (titleLanguage: TitleLanguage) => setPrefs((p) => ({ ...p, titleLanguage })),
+    []
+  );
+  const setSortBy = useCallback(
+    (sortBy: LibrarySort) => setPrefs((p) => ({ ...p, sortBy })),
+    []
+  );
 
   return {
-    themeId,
-    theme: getThemeById(themeId),
+    themeId: prefs.themeId,
+    theme: getThemeById(prefs.themeId),
+    dynamicColors: prefs.dynamicColors,
+    libraryLayout: prefs.libraryLayout,
+    titleLanguage: prefs.titleLanguage,
+    sortBy: prefs.sortBy,
     setThemeId,
-    dynamicColors,
     toggleDynamicColors,
+    setLibraryLayout,
+    setTitleLanguage,
+    setSortBy,
   };
 }

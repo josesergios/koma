@@ -1,12 +1,20 @@
 import { useMemo, useState } from 'react';
-import { Compass, RefreshCw, Star } from 'lucide-react';
+import { Compass, RefreshCw, Search, Star, X } from 'lucide-react';
+import { computeProgressPercent } from '../../domain/entryRules';
 import {
   DEFAULT_LIBRARY_FILTERS,
   filterLibraryEntries,
   type LibraryFilterState,
 } from '../../domain/filters';
+import type { LibraryLayout, LibrarySort } from '../../domain/theme';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
-import type { MediaMetadata, MediaType } from '../../types/media';
+import {
+  getMediaTotalUnits,
+  resolveMediaTitle,
+  type MediaMetadata,
+  type MediaType,
+  type TitleLanguage,
+} from '../../types/media';
 import { SkeletonGrid } from '../ui/SkeletonCard';
 import { EditEntryModal } from './EditEntryModal';
 import { MediaCard } from './MediaCard';
@@ -17,8 +25,12 @@ interface LibraryViewProps {
   loading: boolean;
   metadataLoading: boolean;
   dynamicColors: boolean;
+  layout: LibraryLayout;
+  titleLanguage: TitleLanguage;
+  sortBy: LibrarySort;
   onRefreshMetadata: () => void;
   onIncrement: (entry: LibraryEntry, media: MediaMetadata | null) => Promise<void>;
+  onDecrement: (entry: LibraryEntry, media: MediaMetadata | null) => Promise<void>;
   onToggleFavorite: (entry: LibraryEntry) => Promise<void>;
   onUpdateEntry: (
     entry: LibraryEntry,
@@ -27,6 +39,8 @@ interface LibraryViewProps {
       progress: number;
       isFavorite: boolean;
       customUrl: string | null;
+      rating: number | null;
+      notes: string | null;
     }
   ) => Promise<void>;
   onDeleteEntry: (entryId: string) => Promise<void>;
@@ -55,8 +69,12 @@ export function LibraryView({
   loading,
   metadataLoading,
   dynamicColors,
+  layout,
+  titleLanguage,
+  sortBy,
   onRefreshMetadata,
   onIncrement,
+  onDecrement,
   onToggleFavorite,
   onUpdateEntry,
   onDeleteEntry,
@@ -65,13 +83,66 @@ export function LibraryView({
   onCopyTitle,
 }: LibraryViewProps) {
   const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
+  const [searchQuery, setSearchQuery] = useState('');
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
 
-  const filtered = useMemo(() => filterLibraryEntries(entries, filters), [entries, filters]);
+  const filtered = useMemo(() => {
+    const base = filterLibraryEntries(entries, filters);
+    const q = searchQuery.trim().toLowerCase();
+
+    const matched = q
+      ? base.filter((entry) => {
+          const media = mediaMap.get(entry.anilistId);
+          if (!media) return String(entry.anilistId).includes(q);
+          const haystack = [
+            media.title,
+            media.romajiTitle,
+            media.englishTitle,
+            media.nativeTitle,
+            entry.notes,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        })
+      : base;
+
+    if (sortBy === 'recent') return matched;
+
+    return [...matched].sort((a, b) => {
+      const mA = mediaMap.get(a.anilistId);
+      const mB = mediaMap.get(b.anilistId);
+
+      if (sortBy === 'title') {
+        const tA = resolveMediaTitle(mA, titleLanguage, a.id);
+        const tB = resolveMediaTitle(mB, titleLanguage, b.id);
+        return tA.localeCompare(tB);
+      }
+      if (sortBy === 'progress') {
+        const pA = computeProgressPercent(a.progress, getMediaTotalUnits(mA));
+        const pB = computeProgressPercent(b.progress, getMediaTotalUnits(mB));
+        return pB - pA;
+      }
+      if (sortBy === 'score') {
+        const sA = a.rating ? a.rating * 10 : (mA?.averageScore ?? 0);
+        const sB = b.rating ? b.rating * 10 : (mB?.averageScore ?? 0);
+        return sB - sA;
+      }
+      return b.updatedAt - a.updatedAt;
+    });
+  }, [entries, filters, searchQuery, mediaMap, sortBy, titleLanguage]);
+
+  const gridClass =
+    layout === 'list'
+      ? 'flex flex-col gap-2.5'
+      : layout === 'grid3'
+        ? 'grid grid-cols-3 gap-2.5 sm:grid-cols-4'
+        : 'grid grid-cols-2 gap-3.5 sm:grid-cols-3';
 
   return (
     <section className="space-y-4">
-      {/* Type + Favorites Row (clean, breathing room) */}
+      {/* Type + Favorites Row */}
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
           {TYPE_PILLS.map((pill) => {
@@ -142,6 +213,30 @@ export function LibraryView({
         })}
       </div>
 
+      {/* Local Library Search (visible when user has entries) */}
+      {entries.length > 0 && (
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filtrar na sua estante..."
+            className="w-full rounded-xl border border-white/10 bg-[var(--bg-card)] py-2 pr-8 pl-9 text-xs text-white placeholder-slate-400 outline-none focus:border-white/30"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Limpar filtro"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Section Header with subtle sync action */}
       {entries.length > 0 && (
         <div className="flex items-center justify-between pt-0.5">
@@ -175,8 +270,8 @@ export function LibraryView({
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {entries.length === 0
-              ? 'Explore animes e mangás em alta para começar a acompanhar seu progresso.'
-              : 'Tente alternar o status, o tipo ou desativar o filtro de favoritos.'}
+              ? 'Explore animes da temporada e mangás em Descobrir para começar.'
+              : 'Tente alterar o texto da busca, o status ou o filtro de favoritos.'}
           </p>
           {entries.length === 0 && (
             <button
@@ -194,7 +289,7 @@ export function LibraryView({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+        <div className={gridClass}>
           {filtered.map((entry) => {
             const media = mediaMap.get(entry.anilistId) ?? null;
             return (
@@ -203,7 +298,10 @@ export function LibraryView({
                 entry={entry}
                 media={media}
                 dynamicColors={dynamicColors}
+                layout={layout}
+                titleLanguage={titleLanguage}
                 onIncrement={() => void onIncrement(entry, media)}
+                onDecrement={() => void onDecrement(entry, media)}
                 onToggleFavorite={() => void onToggleFavorite(entry)}
                 onEdit={() => setEditingEntry(entry)}
                 onInspect={media ? () => onInspectMedia(media, entry) : undefined}
@@ -217,6 +315,7 @@ export function LibraryView({
         <EditEntryModal
           entry={editingEntry}
           media={mediaMap.get(editingEntry.anilistId) ?? null}
+          titleLanguage={titleLanguage}
           onClose={() => setEditingEntry(null)}
           onCopyTitle={onCopyTitle}
           onSave={(updates) => onUpdateEntry(editingEntry, updates)}

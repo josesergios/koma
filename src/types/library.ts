@@ -10,6 +10,8 @@ export interface LibraryEntry {
   progress: number;
   isFavorite: boolean;
   customUrl: string | null;
+  rating?: number | null; // Optional personal score 1..10
+  notes?: string | null; // Optional short personal note (max 500 chars)
   updatedAt: number; // Epoch ms for UI sorting
 }
 

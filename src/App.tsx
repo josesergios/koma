@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DiscoverView } from './components/discover/DiscoverView';
 import { AppShell, type ActiveTab } from './components/layout/AppShell';
+import { SettingsModal } from './components/layout/SettingsModal';
 import { EditEntryModal } from './components/library/EditEntryModal';
 import { LibraryView } from './components/library/LibraryView';
 import { RadarView } from './components/radar/RadarView';
@@ -12,16 +13,34 @@ import { useMediaMetadata } from './hooks/useMediaMetadata';
 import { usePushNotifications } from './hooks/usePushNotifications';
 import { useTheme } from './hooks/useTheme';
 import { useToast } from './hooks/useToast';
-import { makeEntryId, type EnrichedLibraryEntry, type EntryStatus, type LibraryEntry } from './types/library';
-import type { MediaMetadata } from './types/media';
+import { fetchMediaByIds } from './services/anilist';
+import {
+  makeEntryId,
+  type EnrichedLibraryEntry,
+  type EntryStatus,
+  type LibraryEntry,
+} from './types/library';
+import { resolveMediaTitle, type MediaMetadata, type MediaRelationItem } from './types/media';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('library');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [inspectedMedia, setInspectedMedia] = useState<MediaMetadata | null>(null);
   const [quickEditEntry, setQuickEditEntry] = useState<LibraryEntry | null>(null);
 
   const { user, loading: authLoading, configured, signInWithGoogle, logout } = useAuth();
-  const { themeId, setThemeId, dynamicColors, toggleDynamicColors } = useTheme();
+  const {
+    themeId,
+    setThemeId,
+    dynamicColors,
+    toggleDynamicColors,
+    libraryLayout,
+    setLibraryLayout,
+    titleLanguage,
+    setTitleLanguage,
+    sortBy,
+    setSortBy,
+  } = useTheme();
   const { toasts, pushToast, dismiss } = useToast();
 
   const {
@@ -32,6 +51,7 @@ export function App() {
     incrementEntry,
     toggleFavorite,
     addFromMedia,
+    importEntries,
   } = useLibrary(user?.uid ?? null);
 
   const entryIds = useMemo(() => entries.map((e) => e.anilistId), [entries]);
@@ -63,14 +83,41 @@ export function App() {
   };
 
   const handleIncrement = async (entry: LibraryEntry, media: MediaMetadata | null) => {
+    const previousProgress = entry.progress;
+    const previousStatus = entry.status;
     try {
-      const result = await incrementEntry(entry, media);
-      if (result.autoCompleted) {
-        pushToast(`${media?.title ?? 'Obra'} marcado como Concluído!`, 'success');
-      } else {
-        const unit = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
-        pushToast(`${media?.title ?? 'Progresso'}: ${unit} ${result.progress}`, 'success');
-      }
+      const result = await incrementEntry(entry, media, 1);
+      const title = resolveMediaTitle(media, titleLanguage, 'Progresso');
+      const unit = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
+      const msg = result.autoCompleted
+        ? `${title} marcado como Concluído!`
+        : `${title}: ${unit} ${result.progress}`;
+
+      pushToast(msg, 'success', {
+        label: 'Desfazer',
+        onClick: () => {
+          void saveEntry({
+            anilistId: entry.anilistId,
+            type: entry.type,
+            status: previousStatus,
+            progress: previousProgress,
+            isFavorite: entry.isFavorite,
+            customUrl: entry.customUrl,
+            rating: entry.rating ?? null,
+            notes: entry.notes ?? null,
+          });
+        },
+      });
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Erro ao atualizar progresso.', 'error');
+    }
+  };
+
+  const handleDecrement = async (entry: LibraryEntry, media: MediaMetadata | null) => {
+    try {
+      const result = await incrementEntry(entry, media, -1);
+      const unit = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
+      pushToast(`${resolveMediaTitle(media, titleLanguage, 'Progresso')}: ${unit} ${result.progress}`, 'info');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Erro ao atualizar progresso.', 'error');
     }
@@ -95,6 +142,8 @@ export function App() {
       progress: number;
       isFavorite: boolean;
       customUrl: string | null;
+      rating: number | null;
+      notes: string | null;
     }
   ) => {
     try {
@@ -118,12 +167,27 @@ export function App() {
     }
   };
 
-  const handleQuickAdd = async (media: MediaMetadata) => {
+  const handleQuickAdd = async (media: Pick<MediaMetadata, 'id' | 'type' | 'title'>) => {
     try {
       await addFromMedia(media, 'WATCHING');
       pushToast(`${media.title} adicionado à estante!`, 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Erro ao adicionar obra.', 'error');
+    }
+  };
+
+  const handleSelectRelation = async (rel: MediaRelationItem) => {
+    const existing = mediaMap.get(rel.id);
+    if (existing) {
+      setInspectedMedia(existing);
+      return;
+    }
+    try {
+      const fetched = await fetchMediaByIds([rel.id]);
+      const full = fetched.get(rel.id);
+      if (full) setInspectedMedia(full);
+    } catch {
+      pushToast('Não foi possível abrir os detalhes da obra relacionada.', 'error');
     }
   };
 
@@ -149,10 +213,7 @@ export function App() {
       firebaseConfigured={configured}
       onSignIn={() => void handleSignIn()}
       onSignOut={() => void handleSignOut()}
-      themeId={themeId}
-      onSelectTheme={setThemeId}
-      dynamicColors={dynamicColors}
-      onToggleDynamicColors={toggleDynamicColors}
+      onOpenSettings={() => setSettingsOpen(true)}
       radarBadgeCount={radarCount}
       toasts={toasts}
       onDismissToast={dismiss}
@@ -164,8 +225,12 @@ export function App() {
           loading={libraryLoading}
           metadataLoading={metadataLoading}
           dynamicColors={dynamicColors}
+          layout={libraryLayout}
+          titleLanguage={titleLanguage}
+          sortBy={sortBy}
           onRefreshMetadata={() => void refreshMetadata()}
           onIncrement={handleIncrement}
+          onDecrement={handleDecrement}
           onToggleFavorite={handleToggleFavorite}
           onUpdateEntry={handleUpdateEntry}
           onDeleteEntry={handleDeleteEntry}
@@ -194,8 +259,29 @@ export function App() {
       {activeTab === 'discover' && (
         <DiscoverView
           libraryEntryIds={libraryEntryIdSet}
+          titleLanguage={titleLanguage}
           onQuickAdd={handleQuickAdd}
           onInspectMedia={(media) => setInspectedMedia(media)}
+        />
+      )}
+
+      {settingsOpen && (
+        <SettingsModal
+          onClose={() => setSettingsOpen(false)}
+          themeId={themeId}
+          onSelectTheme={setThemeId}
+          dynamicColors={dynamicColors}
+          onToggleDynamicColors={toggleDynamicColors}
+          libraryLayout={libraryLayout}
+          onSelectLayout={setLibraryLayout}
+          titleLanguage={titleLanguage}
+          onSelectTitleLanguage={setTitleLanguage}
+          sortBy={sortBy}
+          onSelectSortBy={setSortBy}
+          entries={entries}
+          enrichedEntries={enrichedEntries}
+          onImportEntries={importEntries}
+          onNotify={pushToast}
         />
       )}
 
@@ -203,10 +289,13 @@ export function App() {
         <MediaDetailModal
           media={inspectedMedia}
           entry={inspectedEntry}
+          libraryEntryIds={libraryEntryIdSet}
+          titleLanguage={titleLanguage}
           onClose={() => setInspectedMedia(null)}
           onCopyTitle={handleCopyTitle}
           onQuickAdd={handleQuickAdd}
           onOpenEdit={(entry) => setQuickEditEntry(entry)}
+          onSelectRelation={(rel) => void handleSelectRelation(rel)}
         />
       )}
 
@@ -214,6 +303,7 @@ export function App() {
         <EditEntryModal
           entry={quickEditEntry}
           media={mediaMap.get(quickEditEntry.anilistId) ?? null}
+          titleLanguage={titleLanguage}
           onClose={() => setQuickEditEntry(null)}
           onCopyTitle={handleCopyTitle}
           onSave={(updates) => handleUpdateEntry(quickEditEntry, updates)}

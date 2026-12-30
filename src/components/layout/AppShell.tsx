@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { BookMarked, Compass, LogIn, LogOut, Radio } from 'lucide-react';
+import { BookMarked, Compass, LogIn, LogOut, Radio, Sliders } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { ThemeId } from '../../domain/theme';
 import type { ToastItem } from '../../hooks/useToast';
-import { ThemeSwitcher } from './ThemeSwitcher';
 
 export type ActiveTab = 'library' | 'radar' | 'discover';
 
@@ -15,10 +13,7 @@ interface AppShellProps {
   firebaseConfigured: boolean;
   onSignIn: () => void;
   onSignOut: () => void;
-  themeId: ThemeId;
-  onSelectTheme: (id: ThemeId) => void;
-  dynamicColors: boolean;
-  onToggleDynamicColors: () => void;
+  onOpenSettings: () => void;
   radarBadgeCount: number;
   toasts: ToastItem[];
   onDismissToast: (id: number) => void;
@@ -33,17 +28,14 @@ export function AppShell({
   firebaseConfigured,
   onSignIn,
   onSignOut,
-  themeId,
-  onSelectTheme,
-  dynamicColors,
-  onToggleDynamicColors,
+  onOpenSettings,
   radarBadgeCount,
   toasts,
   onDismissToast,
   children,
 }: AppShellProps) {
   return (
-    <div className="min-h-dvh bg-[var(--bg-app)] text-slate-100 flex flex-col transition-colors duration-200">
+    <div className="min-h-dvh bg-[var(--bg-app)] text-[var(--text-primary)] flex flex-col transition-colors duration-200">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-white/5 bg-[var(--bg-app)]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
@@ -68,12 +60,15 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeSwitcher
-              themeId={themeId}
-              onSelectTheme={onSelectTheme}
-              dynamicColors={dynamicColors}
-              onToggleDynamicColors={onToggleDynamicColors}
-            />
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Personalização, estatísticas e backup"
+              title="Personalizar, estatísticas e backup"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-card)] text-slate-300 transition hover:border-white/25 hover:text-white active:scale-95"
+            >
+              <Sliders className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            </button>
 
             {authLoading ? (
               <div className="h-9 w-24 animate-pulse rounded-xl bg-[var(--bg-card)]" />
@@ -128,17 +123,15 @@ export function AppShell({
       {/* Main Content */}
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-28">{children}</main>
 
-      {/* Toast Stack */}
+      {/* Toast Stack (with optional Undo action) */}
       <div
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 bottom-20 z-50 mx-auto flex max-w-md flex-col gap-2 px-4"
       >
         {toasts.map((toast) => (
-          <button
+          <div
             key={toast.id}
-            type="button"
-            onClick={() => onDismissToast(toast.id)}
-            className={`pointer-events-auto rounded-2xl border px-4 py-2.5 text-left text-xs font-medium shadow-xl backdrop-blur-md transition ${
+            className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md transition ${
               toast.tone === 'error'
                 ? 'border-rose-500/30 bg-rose-950/90 text-rose-100'
                 : toast.tone === 'success'
@@ -146,8 +139,26 @@ export function AppShell({
                   : 'border-white/10 bg-[var(--bg-card)]/95 text-slate-100'
             }`}
           >
-            {toast.message}
-          </button>
+            <button
+              type="button"
+              onClick={() => onDismissToast(toast.id)}
+              className="flex-1 text-left"
+            >
+              {toast.message}
+            </button>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick();
+                  onDismissToast(toast.id);
+                }}
+                className="shrink-0 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-white/25"
+              >
+                {toast.action.label}
+              </button>
+            )}
+          </div>
         ))}
       </div>
 

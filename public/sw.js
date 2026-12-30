@@ -1,10 +1,12 @@
-const CACHE_NAME = 'koma-shell-v2';
+const CACHE_NAME = 'koma-shell-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(['./', './manifest.json', './icons/icon.svg']))
+      .then((cache) =>
+        cache.addAll(['./', './manifest.json', './icons/icon.svg', './icons/icon-192.png'])
+      )
       .catch(() => undefined)
   );
   self.skipWaiting();

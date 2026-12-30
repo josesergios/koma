@@ -7,16 +7,30 @@ export type MediaReleaseStatus =
   | 'CANCELLED'
   | 'HIATUS';
 
+export type TitleLanguage = 'romaji' | 'english' | 'native';
+
+export type AnimeSeason = 'WINTER' | 'SPRING' | 'SUMMER' | 'FALL';
+
 export interface NextAiringEpisode {
   airingAt: number; // Unix timestamp in seconds
   timeUntilAiring: number; // Seconds remaining at fetch time
   episode: number;
 }
 
-export interface MediaMetadata {
+export interface MediaRelationItem {
+  relationType: string;
   id: number;
   type: MediaType;
   title: string;
+  coverImage: string;
+}
+
+export interface MediaMetadata {
+  id: number;
+  type: MediaType;
+  title: string; // Preferred default title
+  romajiTitle: string | null;
+  englishTitle: string | null;
   nativeTitle: string | null;
   coverImage: string;
   coverColor: string | null;
@@ -27,11 +41,31 @@ export interface MediaMetadata {
   status: MediaReleaseStatus;
   averageScore: number | null;
   genres: string[];
+  studio: string | null;
+  trailerUrl: string | null;
   siteUrl: string | null;
   nextAiringEpisode: NextAiringEpisode | null;
+  relations: MediaRelationItem[];
 }
 
-export function getMediaTotalUnits(media: Pick<MediaMetadata, 'type' | 'episodes' | 'chapters'> | null | undefined): number | null {
+export function getMediaTotalUnits(
+  media: Pick<MediaMetadata, 'type' | 'episodes' | 'chapters'> | null | undefined
+): number | null {
   if (!media) return null;
   return media.type === 'ANIME' ? media.episodes : media.chapters;
+}
+
+export function resolveMediaTitle(
+  media: Pick<MediaMetadata, 'title' | 'romajiTitle' | 'englishTitle' | 'nativeTitle'> | null | undefined,
+  lang: TitleLanguage = 'romaji',
+  fallback = ''
+): string {
+  if (!media) return fallback;
+  if (lang === 'english') {
+    return media.englishTitle || media.romajiTitle || media.title || fallback;
+  }
+  if (lang === 'native') {
+    return media.nativeTitle || media.romajiTitle || media.title || fallback;
+  }
+  return media.romajiTitle || media.title || media.englishTitle || fallback;
 }

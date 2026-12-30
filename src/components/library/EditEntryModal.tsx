@@ -2,11 +2,17 @@ import { useState, type FormEvent } from 'react';
 import { Check, Copy, Minus, Plus, Star, Trash2, X } from 'lucide-react';
 import { sanitizeCustomUrl } from '../../domain/urlSanitizer';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
-import { getMediaTotalUnits, type MediaMetadata } from '../../types/media';
+import {
+  getMediaTotalUnits,
+  resolveMediaTitle,
+  type MediaMetadata,
+  type TitleLanguage,
+} from '../../types/media';
 
 interface EditEntryModalProps {
   entry: LibraryEntry;
   media: MediaMetadata | null;
+  titleLanguage?: TitleLanguage;
   onClose: () => void;
   onCopyTitle?: (title: string) => void;
   onSave: (updates: {
@@ -14,6 +20,8 @@ interface EditEntryModalProps {
     progress: number;
     isFavorite: boolean;
     customUrl: string | null;
+    rating: number | null;
+    notes: string | null;
   }) => Promise<void>;
   onDelete: () => Promise<void>;
 }
@@ -28,6 +36,7 @@ const STATUS_OPTIONS: Array<{ value: EntryStatus; label: string }> = [
 export function EditEntryModal({
   entry,
   media,
+  titleLanguage = 'romaji',
   onClose,
   onCopyTitle,
   onSave,
@@ -37,13 +46,15 @@ export function EditEntryModal({
   const [progress, setProgress] = useState<number>(entry.progress);
   const [isFavorite, setIsFavorite] = useState<boolean>(entry.isFavorite);
   const [customUrl, setCustomUrl] = useState<string>(entry.customUrl ?? '');
+  const [rating, setRating] = useState<number | null>(entry.rating ?? null);
+  const [notes, setNotes] = useState<string>(entry.notes ?? '');
   const [urlError, setUrlError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const totalUnits = getMediaTotalUnits(media);
   const unitLabel = entry.type === 'ANIME' ? 'Episódio atual' : 'Capítulo atual';
-  const displayTitle = media?.title ?? `Obra #${entry.anilistId}`;
+  const displayTitle = resolveMediaTitle(media, titleLanguage, `Obra #${entry.anilistId}`);
 
   const clampProgress = (val: number) => {
     const safe = Math.max(0, Math.floor(val));
@@ -89,6 +100,8 @@ export function EditEntryModal({
         progress: clampProgress(progress),
         isFavorite,
         customUrl: sanitized.url,
+        rating,
+        notes: notes.trim() ? notes.trim().slice(0, 500) : null,
       });
       onClose();
     } finally {
@@ -116,10 +129,10 @@ export function EditEntryModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
+      <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
         {/* Optional AniList Banner Header */}
         {media?.bannerImage && (
-          <div className="relative h-20 w-full overflow-hidden bg-black/50">
+          <div className="relative h-20 w-full shrink-0 overflow-hidden bg-black/50">
             <img
               src={media.bannerImage}
               alt=""
@@ -129,7 +142,7 @@ export function EditEntryModal({
           </div>
         )}
 
-        <div className="p-5">
+        <div className="flex-1 overflow-y-auto p-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -173,7 +186,7 @@ export function EditEntryModal({
           </div>
 
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            {/* Status 2x2 Tappable Chips (zero truncation on mobile) */}
+            {/* Status 2x2 Chips */}
             <div>
               <span className="text-xs font-medium text-slate-300">Status</span>
               <div className="mt-1.5 grid grid-cols-2 gap-2">
@@ -234,20 +247,18 @@ export function EditEntryModal({
                   <Minus className="h-4 w-4" />
                 </button>
 
-                <div className="relative flex flex-1 items-center">
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    max={totalUnits ?? undefined}
-                    value={progress}
-                    onChange={(e) => {
-                      const val = Number.parseInt(e.target.value, 10);
-                      setProgress(Number.isNaN(val) ? 0 : clampProgress(val));
-                    }}
-                    className="h-11 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-center text-base font-bold text-white outline-none focus:border-white/30"
-                  />
-                </div>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={totalUnits ?? undefined}
+                  value={progress}
+                  onChange={(e) => {
+                    const val = Number.parseInt(e.target.value, 10);
+                    setProgress(Number.isNaN(val) ? 0 : clampProgress(val));
+                  }}
+                  className="h-11 w-full flex-1 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-center text-base font-bold text-white outline-none focus:border-white/30"
+                />
 
                 <button
                   type="button"
@@ -272,6 +283,66 @@ export function EditEntryModal({
                 </button>
               </div>
             </div>
+
+            {/* Personal Rating 1..10 */}
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-300">Sua nota (opcional)</span>
+                {rating !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setRating(null)}
+                    className="text-[11px] text-slate-400 hover:text-white"
+                  >
+                    Limpar
+                  </button>
+                )}
+              </div>
+              <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
+                  const selected = rating === num;
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setRating(selected ? null : num)}
+                      className={`h-8 rounded-lg border text-xs font-bold transition ${
+                        selected
+                          ? ''
+                          : 'border-white/10 bg-[var(--bg-app)] text-slate-400 hover:text-white'
+                      }`}
+                      style={
+                        selected
+                          ? {
+                              borderColor: 'var(--accent)',
+                              backgroundColor: 'var(--accent)',
+                              color: 'var(--accent-contrast)',
+                            }
+                          : undefined
+                      }
+                    >
+                      {num}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Short Personal Note */}
+            <label className="block">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-300">Anotação pessoal</span>
+                <span className="text-[10px] text-slate-500">{notes.length}/500</span>
+              </div>
+              <textarea
+                rows={2}
+                maxLength={500}
+                placeholder="Ex.: Parei no arco de Shibuya, melhor abertura..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="mt-1.5 w-full resize-none rounded-xl border border-white/10 bg-[var(--bg-app)] p-3 text-xs text-white placeholder-slate-500 outline-none focus:border-white/30"
+              />
+            </label>
 
             {/* External Link */}
             <label className="block">

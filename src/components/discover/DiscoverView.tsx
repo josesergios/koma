@@ -4,6 +4,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  EyeOff,
   Flame,
   Plus,
   Search,
@@ -20,6 +21,7 @@ import { formatCardReleaseSchedule } from '../../domain/schedule';
 import { fetchRankingMedia, fetchSeasonalAnime, searchMedia } from '../../services/anilist';
 import { makeEntryId } from '../../types/library';
 import {
+  isSensitiveMedia,
   resolveMediaTitle,
   type MediaMetadata,
   type MediaReleaseStatus,
@@ -31,6 +33,7 @@ import { SkeletonGrid } from '../ui/SkeletonCard';
 interface DiscoverViewProps {
   libraryEntryIds: Set<string>;
   titleLanguage: TitleLanguage;
+  blurAdultCovers: boolean;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
   onInspectMedia: (media: MediaMetadata) => void;
 }
@@ -61,6 +64,7 @@ const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
 export function DiscoverView({
   libraryEntryIds,
   titleLanguage,
+  blurAdultCovers,
   onQuickAdd,
   onInspectMedia,
 }: DiscoverViewProps) {
@@ -288,6 +292,7 @@ export function DiscoverView({
               items={searchResults}
               libraryEntryIds={libraryEntryIds}
               titleLanguage={titleLanguage}
+              blurAdultCovers={blurAdultCovers}
               onQuickAdd={onQuickAdd}
               onInspectMedia={onInspectMedia}
             />
@@ -376,6 +381,7 @@ export function DiscoverView({
               items={seasonalItems}
               libraryEntryIds={libraryEntryIds}
               titleLanguage={titleLanguage}
+              blurAdultCovers={blurAdultCovers}
               onQuickAdd={onQuickAdd}
               onInspectMedia={onInspectMedia}
             />
@@ -395,6 +401,7 @@ export function DiscoverView({
                 items={trending}
                 libraryEntryIds={libraryEntryIds}
                 titleLanguage={titleLanguage}
+                blurAdultCovers={blurAdultCovers}
                 onQuickAdd={onQuickAdd}
                 onInspectMedia={onInspectMedia}
               />
@@ -413,6 +420,7 @@ export function DiscoverView({
                 items={popular}
                 libraryEntryIds={libraryEntryIds}
                 titleLanguage={titleLanguage}
+                blurAdultCovers={blurAdultCovers}
                 onQuickAdd={onQuickAdd}
                 onInspectMedia={onInspectMedia}
               />
@@ -428,6 +436,7 @@ interface DiscoverGridProps {
   items: MediaMetadata[];
   libraryEntryIds: Set<string>;
   titleLanguage: TitleLanguage;
+  blurAdultCovers: boolean;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
   onInspectMedia: (media: MediaMetadata) => void;
 }
@@ -436,6 +445,7 @@ function DiscoverGrid({
   items,
   libraryEntryIds,
   titleLanguage,
+  blurAdultCovers,
   onQuickAdd,
   onInspectMedia,
 }: DiscoverGridProps) {
@@ -447,6 +457,7 @@ function DiscoverGrid({
         const displayTitle = resolveMediaTitle(media, titleLanguage);
         const isUpcoming = media.status === 'NOT_YET_RELEASED';
         const releaseSchedule = formatCardReleaseSchedule(media);
+        const shouldBlur = blurAdultCovers && isSensitiveMedia(media);
 
         return (
           <article
@@ -465,10 +476,21 @@ function DiscoverGrid({
                     src={media.coverImage}
                     alt={displayTitle}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    className={`h-full w-full object-cover transition duration-300 ${
+                      shouldBlur ? 'blur-xl scale-110' : 'group-hover:scale-[1.03]'
+                    }`}
                   />
                 )}
               </button>
+
+              {shouldBlur && (
+                <span className="on-cover pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                    <EyeOff className="h-3 w-3" />
+                    +18
+                  </span>
+                </span>
+              )}
 
               {/* Top-left release status */}
               <span

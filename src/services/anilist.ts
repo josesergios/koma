@@ -30,6 +30,7 @@ const MEDIA_CARD_FRAGMENT = `
   status
   averageScore
   genres
+  isAdult
   siteUrl
   studios(isMain: true) {
     nodes {
@@ -131,6 +132,7 @@ interface RawAniListMedia {
   status?: MediaReleaseStatus | null;
   averageScore?: number | null;
   genres?: string[] | null;
+  isAdult?: boolean | null;
   siteUrl?: string | null;
   studios?: {
     nodes?: Array<{ name?: string | null }>;
@@ -258,6 +260,7 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
     status: raw.status ?? 'FINISHED',
     averageScore: raw.averageScore ?? null,
     genres: raw.genres ?? [],
+    isAdult: Boolean(raw.isAdult),
     studio: raw.studios?.nodes?.[0]?.name ?? null,
     trailerUrl: mapTrailerUrl(raw.trailer),
     siteUrl: raw.siteUrl ?? null,
@@ -279,7 +282,7 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
   };
 }
 
-const LIST_CACHE_KEY = 'koma:list-cache:v1';
+const LIST_CACHE_KEY = 'koma:list-cache:v2';
 const LIST_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const memoryListCache = new Map<string, { items: MediaMetadata[]; cachedAt: number }>();
 

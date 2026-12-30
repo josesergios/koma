@@ -39,6 +39,8 @@ export function App() {
     setThemeId,
     dynamicColors,
     toggleDynamicColors,
+    blurAdultCovers,
+    toggleBlurAdultCovers,
     libraryLayout,
     setLibraryLayout,
     titleLanguage,
@@ -254,6 +256,7 @@ export function App() {
           loading={libraryLoading}
           metadataLoading={metadataLoading}
           dynamicColors={dynamicColors}
+          blurAdultCovers={blurAdultCovers}
           layout={libraryLayout}
           titleLanguage={titleLanguage}
           sortBy={sortBy}
@@ -293,6 +296,7 @@ export function App() {
         <DiscoverView
           libraryEntryIds={libraryEntryIdSet}
           titleLanguage={titleLanguage}
+          blurAdultCovers={blurAdultCovers}
           onQuickAdd={handleQuickAdd}
           onInspectMedia={(media) => setInspectedMedia(media)}
         />
@@ -305,6 +309,8 @@ export function App() {
           onSelectTheme={setThemeId}
           dynamicColors={dynamicColors}
           onToggleDynamicColors={toggleDynamicColors}
+          blurAdultCovers={blurAdultCovers}
+          onToggleBlurAdultCovers={toggleBlurAdultCovers}
           libraryLayout={libraryLayout}
           onSelectLayout={setLibraryLayout}
           titleLanguage={titleLanguage}
@@ -324,6 +330,7 @@ export function App() {
           entry={inspectedEntry}
           libraryEntryIds={libraryEntryIdSet}
           titleLanguage={titleLanguage}
+          blurAdultCovers={blurAdultCovers}
           onClose={() => setInspectedMedia(null)}
           onCopyTitle={handleCopyTitle}
           onQuickAdd={handleQuickAdd}

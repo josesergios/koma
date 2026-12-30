@@ -25,6 +25,7 @@ interface LibraryViewProps {
   loading: boolean;
   metadataLoading: boolean;
   dynamicColors: boolean;
+  blurAdultCovers: boolean;
   layout: LibraryLayout;
   titleLanguage: TitleLanguage;
   sortBy: LibrarySort;
@@ -90,6 +91,7 @@ export function LibraryView({
   loading,
   metadataLoading,
   dynamicColors,
+  blurAdultCovers,
   layout,
   titleLanguage,
   sortBy,
@@ -429,6 +431,7 @@ export function LibraryView({
                 entry={entry}
                 media={media}
                 dynamicColors={dynamicColors}
+                blurAdultCovers={blurAdultCovers}
                 layout={layout}
                 titleLanguage={titleLanguage}
                 onIncrement={() => void onIncrement(entry, media)}

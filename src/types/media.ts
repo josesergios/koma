@@ -41,6 +41,7 @@ export interface MediaMetadata {
   status: MediaReleaseStatus;
   averageScore: number | null;
   genres: string[];
+  isAdult?: boolean;
   studio: string | null;
   trailerUrl: string | null;
   siteUrl: string | null;
@@ -51,6 +52,16 @@ export interface MediaMetadata {
   } | null;
   nextAiringEpisode: NextAiringEpisode | null;
   relations: MediaRelationItem[];
+}
+
+const SENSITIVE_GENRES = new Set(['ecchi', 'hentai']);
+
+export function isSensitiveMedia(
+  media: Pick<MediaMetadata, 'isAdult' | 'genres'> | null | undefined
+): boolean {
+  if (!media) return false;
+  if (media.isAdult) return true;
+  return (media.genres ?? []).some((g) => SENSITIVE_GENRES.has(g.toLowerCase()));
 }
 
 export function getMediaTotalUnits(

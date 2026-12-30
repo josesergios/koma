@@ -3,7 +3,7 @@ import { parseBackupJson, serializeBackup } from '../backup';
 import { formatSeasonLabel, getCurrentAnimeSeason, shiftAnimeSeason } from '../season';
 import { computeLibraryStats } from '../stats';
 import type { EnrichedLibraryEntry, LibraryEntry } from '../../types/library';
-import { resolveMediaTitle } from '../../types/media';
+import { isSensitiveMedia, resolveMediaTitle } from '../../types/media';
 
 describe('season helpers', () => {
   it('computes current season and shifts across year boundaries', () => {
@@ -138,5 +138,14 @@ describe('JSON backup serialize & parse', () => {
     expect(malicious.valid).toBe(true);
     expect(malicious.entries[0].customUrl).toBeNull();
     expect(malicious.entries[0].rating).toBeNull();
+  });
+});
+
+describe('isSensitiveMedia privacy helper', () => {
+  it('flags isAdult or Ecchi/Hentai genres and ignores standard genres', () => {
+    expect(isSensitiveMedia({ isAdult: true, genres: ['Drama'] })).toBe(true);
+    expect(isSensitiveMedia({ isAdult: false, genres: ['Comedy', 'Ecchi'] })).toBe(true);
+    expect(isSensitiveMedia({ isAdult: false, genres: ['Action', 'Adventure'] })).toBe(false);
+    expect(isSensitiveMedia(null)).toBe(false);
   });
 });

@@ -64,7 +64,7 @@ describe('media localStorage cache', () => {
   });
 
   it('recovers gracefully when localStorage contains corrupted JSON', () => {
-    localStorage.setItem('koma:media-cache:v3', '{invalid-json');
+    localStorage.setItem('koma:media-cache:v4', '{invalid-json');
 
     const { hits, missingIds } = getCachedMediaMap([21]);
     expect(hits.size).toBe(0);

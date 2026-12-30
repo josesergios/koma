@@ -3,6 +3,8 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Eye,
+  EyeOff,
   Languages,
   Play,
   Plus,
@@ -14,6 +16,7 @@ import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import { getCachedSynopsisPt, translateSynopsisToPt } from '../../services/translate';
 import { makeEntryId, type LibraryEntry } from '../../types/library';
 import {
+  isSensitiveMedia,
   resolveMediaTitle,
   type MediaMetadata,
   type MediaRelationItem,
@@ -26,6 +29,7 @@ interface MediaDetailModalProps {
   entry?: LibraryEntry | null;
   libraryEntryIds: Set<string>;
   titleLanguage: TitleLanguage;
+  blurAdultCovers?: boolean;
   onClose: () => void;
   onCopyTitle: (title: string) => void;
   onQuickAdd?: (media: Pick<MediaMetadata, 'id' | 'type' | 'title'>) => Promise<void>;
@@ -56,6 +60,7 @@ export function MediaDetailModal({
   entry,
   libraryEntryIds,
   titleLanguage,
+  blurAdultCovers = true,
   onClose,
   onCopyTitle,
   onQuickAdd,
@@ -64,6 +69,7 @@ export function MediaDetailModal({
 }: MediaDetailModalProps) {
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [translatedSynopsis, setTranslatedSynopsis] = useState<string | null>(() =>
     getCachedSynopsisPt(media.id)
   );
@@ -72,6 +78,12 @@ export function MediaDetailModal({
   const [translateFailed, setTranslateFailed] = useState(false);
 
   const displayTitle = resolveMediaTitle(media, titleLanguage);
+  const isSensitive = isSensitiveMedia(media);
+  const shouldBlur = blurAdultCovers && isSensitive && !revealed;
+
+  useEffect(() => {
+    setRevealed(false);
+  }, [media.id]);
 
   useEffect(() => {
     const original = media.description;
@@ -199,7 +211,9 @@ export function MediaDetailModal({
               <img
                 src={media.bannerImage}
                 alt=""
-                className="h-full w-full object-cover opacity-80"
+                className={`h-full w-full object-cover opacity-80 transition ${
+                  shouldBlur ? 'blur-2xl scale-110' : ''
+                }`}
               />
             ) : media.coverImage ? (
               <img
@@ -214,13 +228,33 @@ export function MediaDetailModal({
           <div className="px-5 pb-5">
             {/* Header with Cover + Title */}
             <div className="-mt-10 flex items-end gap-3.5 relative z-10">
-              <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/50 shadow-xl">
+              <div className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/50 shadow-xl">
                 {media.coverImage && (
                   <img
                     src={media.coverImage}
                     alt={displayTitle}
-                    className="h-full w-full object-cover"
+                    className={`h-full w-full object-cover transition ${
+                      shouldBlur ? 'blur-xl scale-110' : ''
+                    }`}
                   />
+                )}
+                {blurAdultCovers && isSensitive && (
+                  <button
+                    type="button"
+                    onClick={() => setRevealed((v) => !v)}
+                    aria-label={revealed ? 'Ocultar capa' : 'Revelar capa'}
+                    className="on-cover absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-black/80 py-1 text-[10px] font-bold text-white backdrop-blur-md transition hover:bg-black"
+                  >
+                    {revealed ? (
+                      <>
+                        <EyeOff className="h-3 w-3" /> Ocultar
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3 w-3" /> Revelar
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
 

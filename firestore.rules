@@ -34,12 +34,14 @@ service cloud.firestore {
           && data.preferences.keys().hasOnly([
             'themeId',
             'dynamicColors',
+            'blurAdultCovers',
             'libraryLayout',
             'titleLanguage',
             'sortBy'
           ])
           && data.preferences.themeId in ['mono', 'crimson', 'amber', 'midnight', 'light']
           && data.preferences.dynamicColors is bool
+          && (!('blurAdultCovers' in data.preferences) || data.preferences.blurAdultCovers is bool)
           && data.preferences.libraryLayout in ['grid2', 'grid3', 'list']
           && data.preferences.titleLanguage in ['romaji', 'english', 'native']
           && data.preferences.sortBy in ['recent', 'title', 'progress', 'score']);

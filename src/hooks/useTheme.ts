@@ -18,6 +18,7 @@ const PREFS_KEY = 'koma:prefs:v1';
 const DEFAULT_PREFS: CloudUserPreferences = {
   themeId: DEFAULT_THEME_ID,
   dynamicColors: false,
+  blurAdultCovers: true,
   libraryLayout: 'grid2',
   titleLanguage: 'romaji',
   sortBy: 'recent',
@@ -28,6 +29,7 @@ function normalizePrefs(raw: Partial<CloudUserPreferences> | null | undefined): 
   return {
     themeId: getThemeById(raw.themeId).id,
     dynamicColors: typeof raw.dynamicColors === 'boolean' ? raw.dynamicColors : false,
+    blurAdultCovers: typeof raw.blurAdultCovers === 'boolean' ? raw.blurAdultCovers : true,
     libraryLayout:
       raw.libraryLayout === 'grid3' || raw.libraryLayout === 'list' ? raw.libraryLayout : 'grid2',
     titleLanguage:
@@ -101,6 +103,10 @@ export function useTheme(userId: string | null = null) {
     () => updatePrefs((p) => ({ ...p, dynamicColors: !p.dynamicColors })),
     [updatePrefs]
   );
+  const toggleBlurAdultCovers = useCallback(
+    () => updatePrefs((p) => ({ ...p, blurAdultCovers: !p.blurAdultCovers })),
+    [updatePrefs]
+  );
   const setLibraryLayout = useCallback(
     (libraryLayout: LibraryLayout) => updatePrefs((p) => ({ ...p, libraryLayout })),
     [updatePrefs]
@@ -118,11 +124,13 @@ export function useTheme(userId: string | null = null) {
     themeId: prefs.themeId,
     theme: getThemeById(prefs.themeId),
     dynamicColors: prefs.dynamicColors,
+    blurAdultCovers: prefs.blurAdultCovers,
     libraryLayout: prefs.libraryLayout,
     titleLanguage: prefs.titleLanguage,
     sortBy: prefs.sortBy,
     setThemeId,
     toggleDynamicColors,
+    toggleBlurAdultCovers,
     setLibraryLayout,
     setTitleLanguage,
     setSortBy,

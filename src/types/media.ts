@@ -44,6 +44,11 @@ export interface MediaMetadata {
   studio: string | null;
   trailerUrl: string | null;
   siteUrl: string | null;
+  startDate?: {
+    year: number | null;
+    month: number | null;
+    day: number | null;
+  } | null;
   nextAiringEpisode: NextAiringEpisode | null;
   relations: MediaRelationItem[];
 }

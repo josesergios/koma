@@ -40,6 +40,11 @@ const MEDIA_CARD_FRAGMENT = `
     id
     site
   }
+  startDate {
+    year
+    month
+    day
+  }
   nextAiringEpisode {
     airingAt
     timeUntilAiring
@@ -133,6 +138,11 @@ interface RawAniListMedia {
   trailer?: {
     id?: string | null;
     site?: string | null;
+  } | null;
+  startDate?: {
+    year?: number | null;
+    month?: number | null;
+    day?: number | null;
   } | null;
   nextAiringEpisode?: {
     airingAt: number;
@@ -251,6 +261,13 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
     studio: raw.studios?.nodes?.[0]?.name ?? null,
     trailerUrl: mapTrailerUrl(raw.trailer),
     siteUrl: raw.siteUrl ?? null,
+    startDate: raw.startDate
+      ? {
+          year: raw.startDate.year ?? null,
+          month: raw.startDate.month ?? null,
+          day: raw.startDate.day ?? null,
+        }
+      : null,
     nextAiringEpisode: raw.nextAiringEpisode
       ? {
           airingAt: raw.nextAiringEpisode.airingAt,

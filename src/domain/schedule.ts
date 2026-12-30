@@ -76,3 +76,51 @@ export function buildRadarReleases(
 
   return releases.sort((a, b) => a.airingAtMs - b.airingAtMs);
 }
+
+const WEEKDAY_SHORT_FORMATTER = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
+const MONTH_SHORT_NAMES = [
+  'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+  'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
+];
+
+/**
+ * Formats a concise release schedule badge for cards:
+ * - Releasing with nextAiringEpisode: "Dom • 13:00"
+ * - Upcoming with startDate: "Estreia 04/01" or "Estreia Jan/2027"
+ */
+export function formatCardReleaseSchedule(
+  media:
+    | {
+        status?: string;
+        nextAiringEpisode?: { airingAt: number; episode: number } | null;
+        startDate?: { year: number | null; month: number | null; day: number | null } | null;
+      }
+    | null
+    | undefined
+): string | null {
+  if (!media) return null;
+
+  if (media.nextAiringEpisode) {
+    const date = new Date(media.nextAiringEpisode.airingAt * 1000);
+    const dayRaw = WEEKDAY_SHORT_FORMATTER.format(date).replace('.', '');
+    const day = capitalize(dayRaw);
+    const time = TIME_FORMATTER.format(date);
+    return `${day} • ${time}`;
+  }
+
+  if (media.status === 'NOT_YET_RELEASED' && media.startDate?.year) {
+    const { year, month, day } = media.startDate;
+    if (month && day) {
+      const dd = String(day).padStart(2, '0');
+      const mm = String(month).padStart(2, '0');
+      return `Estreia ${dd}/${mm}`;
+    }
+    if (month && month >= 1 && month <= 12) {
+      return `Estreia ${MONTH_SHORT_NAMES[month - 1]}/${year}`;
+    }
+    return `Estreia ${year}`;
+  }
+
+  return null;
+}
+

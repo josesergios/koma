@@ -16,6 +16,7 @@ import {
   shiftAnimeSeason,
   type SeasonSelection,
 } from '../../domain/season';
+import { formatCardReleaseSchedule } from '../../domain/schedule';
 import { fetchRankingMedia, fetchSeasonalAnime, searchMedia } from '../../services/anilist';
 import { makeEntryId } from '../../types/library';
 import {
@@ -56,13 +57,6 @@ const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
   CANCELLED: 'Cancelado',
   HIATUS: 'Hiato',
 };
-
-const WEEKDAY_SHORT = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
-
-function formatAiringWeekday(airingAtSec: number): string {
-  const raw = WEEKDAY_SHORT.format(new Date(airingAtSec * 1000)).replace('.', '');
-  return raw.length > 0 ? raw[0].toUpperCase() + raw.slice(1) : raw;
-}
 
 export function DiscoverView({
   libraryEntryIds,
@@ -451,6 +445,7 @@ function DiscoverGrid({
         const alreadyAdded = libraryEntryIds.has(entryId);
         const displayTitle = resolveMediaTitle(media, titleLanguage);
         const isUpcoming = media.status === 'NOT_YET_RELEASED';
+        const releaseSchedule = formatCardReleaseSchedule(media);
 
         return (
           <article
@@ -493,10 +488,9 @@ function DiscoverGrid({
                 </span>
               )}
 
-              {media.nextAiringEpisode && (
-                <span className="on-cover pointer-events-none absolute bottom-2 left-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                  {formatAiringWeekday(media.nextAiringEpisode.airingAt)} • Ep{' '}
-                  {media.nextAiringEpisode.episode}
+              {releaseSchedule && (
+                <span className="on-cover pointer-events-none absolute bottom-2 left-2 rounded-lg bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                  {releaseSchedule}
                 </span>
               )}
             </div>

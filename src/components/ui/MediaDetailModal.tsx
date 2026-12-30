@@ -180,75 +180,77 @@ export function MediaDetailModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
-        {/* Banner + Close */}
-        <div className="relative h-28 w-full shrink-0 overflow-hidden bg-black/50 sm:h-36">
-          {media.bannerImage ? (
-            <img
-              src={media.bannerImage}
-              alt=""
-              className="h-full w-full object-cover opacity-80"
-            />
-          ) : media.coverImage ? (
-            <img
-              src={media.coverImage}
-              alt=""
-              className="h-full w-full scale-110 object-cover opacity-35 blur-md"
-            />
-          ) : null}
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-card)] via-[var(--bg-card)]/40 to-transparent" />
+      <div className="relative flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
+        {/* Pinned Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar detalhes"
+          className="on-cover absolute top-3 right-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85"
+        >
+          <X className="h-5 w-5" />
+        </button>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar detalhes"
-            className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-slate-200 backdrop-blur-md transition hover:bg-black/80 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        {/* Scrollable Content (Banner + Header + Body inside same scroll container so nothing clips) */}
+        <div className="flex-1 overflow-y-auto">
+          {/* Banner */}
+          <div className="relative h-28 w-full overflow-hidden bg-black/50 sm:h-36">
+            {media.bannerImage ? (
+              <img
+                src={media.bannerImage}
+                alt=""
+                className="h-full w-full object-cover opacity-80"
+              />
+            ) : media.coverImage ? (
+              <img
+                src={media.coverImage}
+                alt=""
+                className="h-full w-full scale-110 object-cover opacity-35 blur-md"
+              />
+            ) : null}
+            <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-card)] via-[var(--bg-card)]/40 to-transparent" />
+          </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-5 pb-5">
-          {/* Header with Cover + Title */}
-          <div className="-mt-12 flex items-end gap-3.5 relative">
-            <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/50 shadow-xl">
-              {media.coverImage && (
-                <img
-                  src={media.coverImage}
-                  alt={displayTitle}
-                  className="h-full w-full object-cover"
-                />
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1 pb-0.5">
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
-                <span style={{ color: 'var(--accent)' }}>
-                  {media.type === 'ANIME' ? 'Anime' : 'Mangá'}
-                </span>
-                <span className="text-slate-500">•</span>
-                <span className="text-slate-300">{RELEASE_STATUS_LABEL[media.status]}</span>
-                {media.studio && (
-                  <>
-                    <span className="text-slate-500">•</span>
-                    <span className="truncate text-slate-300">{media.studio}</span>
-                  </>
+          <div className="px-5 pb-5">
+            {/* Header with Cover + Title */}
+            <div className="-mt-10 flex items-end gap-3.5 relative z-10">
+              <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/50 shadow-xl">
+                {media.coverImage && (
+                  <img
+                    src={media.coverImage}
+                    alt={displayTitle}
+                    className="h-full w-full object-cover"
+                  />
                 )}
               </div>
 
-              <h2
-                id="media-detail-title"
-                className="mt-1 font-display text-base font-extrabold leading-snug text-white sm:text-lg"
-              >
-                {displayTitle}
-              </h2>
+              <div className="min-w-0 flex-1 pt-2 pb-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider leading-tight">
+                  <span style={{ color: 'var(--accent)' }}>
+                    {media.type === 'ANIME' ? 'Anime' : 'Mangá'}
+                  </span>
+                  <span className="text-slate-500">•</span>
+                  <span className="text-slate-300">{RELEASE_STATUS_LABEL[media.status]}</span>
+                  {media.studio && (
+                    <>
+                      <span className="text-slate-500">•</span>
+                      <span className="truncate text-slate-300">{media.studio}</span>
+                    </>
+                  )}
+                </div>
 
-              {media.nativeTitle && media.nativeTitle !== displayTitle && (
-                <p className="mt-0.5 truncate text-xs text-slate-400">{media.nativeTitle}</p>
-              )}
+                <h2
+                  id="media-detail-title"
+                  className="mt-1 font-display text-base font-extrabold leading-snug text-white sm:text-lg"
+                >
+                  {displayTitle}
+                </h2>
+
+                {media.nativeTitle && media.nativeTitle !== displayTitle && (
+                  <p className="mt-0.5 truncate text-xs text-slate-400">{media.nativeTitle}</p>
+                )}
+              </div>
             </div>
-          </div>
 
           {/* Quick Info Row */}
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
@@ -466,6 +468,7 @@ export function MediaDetailModal({
               </div>
             </div>
           )}
+          </div>
         </div>
 
         {/* Footer Action */}

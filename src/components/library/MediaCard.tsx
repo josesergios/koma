@@ -1,5 +1,6 @@
-import { ExternalLink, Minus, Plus, SlidersHorizontal, Star } from 'lucide-react';
+import { CalendarClock, ExternalLink, Minus, Plus, SlidersHorizontal, Star } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
+import { formatCardReleaseSchedule } from '../../domain/schedule';
 import { getSafeHexColor, type LibraryLayout } from '../../domain/theme';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import type { LibraryEntry } from '../../types/library';
@@ -47,6 +48,7 @@ export function MediaCard({
   const totalUnits = getMediaTotalUnits(media);
   const percent = computeProgressPercent(entry.progress, totalUnits);
   const behindCount = getBehindEpisodeCount(entry, media);
+  const releaseSchedule = formatCardReleaseSchedule(media);
   const safeHref = getSafeExternalHref(entry.customUrl);
   const unitShort = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
   const isAtMax = totalUnits !== null && entry.progress >= totalUnits;
@@ -103,12 +105,20 @@ export function MediaCard({
               {unitShort} {entry.progress}
               {totalUnits ? ` / ${totalUnits}` : ''}
             </span>
-            {media && (
+            {releaseSchedule ? (
+              <>
+                <span>•</span>
+                <span className="inline-flex items-center gap-1 font-medium text-slate-300">
+                  <CalendarClock className="h-3 w-3" style={{ color: 'var(--accent)' }} />
+                  {releaseSchedule}
+                </span>
+              </>
+            ) : media ? (
               <>
                 <span>•</span>
                 <span>{SHORT_RELEASE_LABEL[media.status]}</span>
               </>
-            )}
+            ) : null}
             {behindCount > 0 && (
               <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
                 +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
@@ -260,16 +270,24 @@ export function MediaCard({
 
       {/* Body & Quick Actions */}
       <div className={`flex flex-1 flex-col justify-between gap-2 ${compact ? 'p-2' : 'p-3'}`}>
-        <button
-          type="button"
-          onClick={onInspect}
-          disabled={!media}
-          className={`line-clamp-2 text-left font-semibold leading-snug text-slate-100 transition hover:text-white disabled:cursor-default ${
-            compact ? 'text-[11px]' : 'text-xs'
-          }`}
-        >
-          {displayTitle}
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={onInspect}
+            disabled={!media}
+            className={`line-clamp-2 text-left font-semibold leading-snug text-slate-100 transition hover:text-white disabled:cursor-default ${
+              compact ? 'text-[11px]' : 'text-xs'
+            }`}
+          >
+            {displayTitle}
+          </button>
+          {!compact && releaseSchedule && (
+            <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
+              <CalendarClock className="h-3 w-3 shrink-0" style={{ color: 'var(--accent)' }} />
+              <span>{releaseSchedule}</span>
+            </p>
+          )}
+        </div>
 
         <div className="flex items-center gap-1.5">
           <button

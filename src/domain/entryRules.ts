@@ -47,8 +47,8 @@ export function computeProgressPercent(progress: number, totalUnits: number | nu
 }
 
 /**
- * Returns how many already-aired episodes are available beyond the user's current progress
- * for a WATCHING anime (e.g. nextAiringEpisode is 14 => 13 aired; user at 11 => 2 behind).
+ * Returns how many newly aired episodes are available beyond the user's current progress
+ * for a WATCHING anime that is currently RELEASING (e.g. nextAiringEpisode is 14 => 13 aired; user at 11 => 2 behind).
  */
 export function getBehindEpisodeCount(
   entry: Pick<LibraryEntry, 'type' | 'status' | 'progress'>,
@@ -61,10 +61,6 @@ export function getBehindEpisodeCount(
   if (media.status === 'RELEASING' && media.nextAiringEpisode) {
     const airedCount = Math.max(0, media.nextAiringEpisode.episode - 1);
     return Math.max(0, airedCount - entry.progress);
-  }
-
-  if (media.status === 'FINISHED' && typeof media.episodes === 'number' && media.episodes > 0) {
-    return Math.max(0, media.episodes - entry.progress);
   }
 
   return 0;

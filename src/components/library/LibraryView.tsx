@@ -67,6 +67,23 @@ const STATUS_PILLS: Array<{ value: EntryStatus | 'ALL' | 'BEHIND'; label: string
   { value: 'ALL', label: 'Todos' },
 ];
 
+type ReleaseFilter = 'ALL' | 'RELEASING' | 'FINISHED';
+
+const RELEASE_STATUS_SEARCH_TERMS: Record<string, string> = {
+  RELEASING: 'em andamento lancamento',
+  FINISHED: 'finalizado completo concluido',
+  NOT_YET_RELEASED: 'em breve estreia',
+  HIATUS: 'hiato pausado',
+  CANCELLED: 'cancelado',
+};
+
+function normalizeSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export function LibraryView({
   entries,
   mediaMap,
@@ -91,6 +108,7 @@ export function LibraryView({
 }: LibraryViewProps) {
   const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
   const [onlyBehind, setOnlyBehind] = useState(false);
+  const [releaseFilter, setReleaseFilter] = useState<ReleaseFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
   const [migrating, setMigrating] = useState(false);
@@ -108,24 +126,33 @@ export function LibraryView({
         )
       : filterLibraryEntries(entries, filters);
 
-    const q = searchQuery.trim().toLowerCase();
+    const byRelease =
+      releaseFilter === 'ALL'
+        ? base
+        : base.filter((entry) => mediaMap.get(entry.anilistId)?.status === releaseFilter);
+
+    const q = normalizeSearch(searchQuery.trim());
     const matched = q
-      ? base.filter((entry) => {
+      ? byRelease.filter((entry) => {
           const media = mediaMap.get(entry.anilistId);
           if (!media) return String(entry.anilistId).includes(q);
-          const haystack = [
-            media.title,
-            media.romajiTitle,
-            media.englishTitle,
-            media.nativeTitle,
-            entry.notes,
-          ]
-            .filter(Boolean)
-            .join(' ')
-            .toLowerCase();
+          const haystack = normalizeSearch(
+            [
+              media.title,
+              media.romajiTitle,
+              media.englishTitle,
+              media.nativeTitle,
+              media.studio,
+              ...(media.genres ?? []),
+              RELEASE_STATUS_SEARCH_TERMS[media.status] ?? '',
+              entry.notes,
+            ]
+              .filter(Boolean)
+              .join(' ')
+          );
           return haystack.includes(q);
         })
-      : base;
+      : byRelease;
 
     if (sortBy === 'recent') return matched;
 
@@ -150,7 +177,7 @@ export function LibraryView({
       }
       return b.updatedAt - a.updatedAt;
     });
-  }, [entries, filters, onlyBehind, searchQuery, mediaMap, sortBy, titleLanguage]);
+  }, [entries, filters, onlyBehind, releaseFilter, searchQuery, mediaMap, sortBy, titleLanguage]);
 
   const gridClass =
     layout === 'list'
@@ -285,26 +312,54 @@ export function LibraryView({
         })}
       </div>
 
-      {/* Local Library Search (only shown when library has > 6 items) */}
-      {entries.length > 6 && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filtrar na sua estante..."
-            className="w-full rounded-xl border border-white/10 bg-[var(--bg-card)] py-2 pr-8 pl-9 text-xs text-white placeholder-slate-400 outline-none focus:border-white/30"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Limpar filtro"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+      {/* Quick Release Status Filter + Local Search */}
+      {entries.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { value: 'RELEASING', label: 'Em andamento' },
+              { value: 'FINISHED', label: 'Finalizados' },
+            ] as const
+          ).map((chip) => {
+            const active = releaseFilter === chip.value;
+            return (
+              <button
+                key={chip.value}
+                type="button"
+                onClick={() => setReleaseFilter((cur) => (cur === chip.value ? 'ALL' : chip.value))}
+                className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
+                  active
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                    : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+
+          {entries.length > 6 && (
+            <div className="relative min-w-[180px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                inputMode="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar título, estúdio, gênero..."
+                className="w-full rounded-xl border border-white/10 bg-[var(--bg-card)] py-1.5 pr-8 pl-9 text-xs text-white placeholder-slate-400 outline-none focus:border-white/30"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpar filtro"
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}

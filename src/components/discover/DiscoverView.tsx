@@ -173,7 +173,8 @@ export function DiscoverView({
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
-          type="search"
+          type="text"
+          inputMode="search"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder={`Buscar ${mediaType === 'ANIME' ? 'animes' : 'mangás'} no AniList...`}

@@ -79,18 +79,22 @@ describe('getBehindEpisodeCount', () => {
     ).toBe(3);
   });
 
-  it('computes remaining episodes for FINISHED anime in WATCHING status and returns 0 for non-watching', () => {
+  it('returns 0 for FINISHED anime and non-watching entries', () => {
     expect(
       getBehindEpisodeCount(
         { type: 'ANIME', status: 'WATCHING', progress: 10 },
         { status: 'FINISHED', episodes: 12, nextAiringEpisode: null }
       )
-    ).toBe(2);
+    ).toBe(0);
 
     expect(
       getBehindEpisodeCount(
         { type: 'ANIME', status: 'PAUSED', progress: 2 },
-        { status: 'FINISHED', episodes: 12, nextAiringEpisode: null }
+        {
+          status: 'RELEASING',
+          episodes: 24,
+          nextAiringEpisode: { episode: 14, airingAt: 0, timeUntilAiring: 0 },
+        }
       )
     ).toBe(0);
   });

@@ -11,6 +11,7 @@ interface RadarViewProps {
   pushBusy: boolean;
   isSignedIn: boolean;
   onTogglePush: () => void;
+  onInspectEntryId: (entryId: string) => void;
 }
 
 export function RadarView({
@@ -20,6 +21,7 @@ export function RadarView({
   pushBusy,
   isSignedIn,
   onTogglePush,
+  onInspectEntryId,
 }: RadarViewProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -102,21 +104,30 @@ export function RadarView({
                 key={item.entryId}
                 className="flex items-center gap-3.5 rounded-2xl border border-white/5 bg-[var(--bg-card)] p-3 transition hover:border-white/15"
               >
-                <div className="aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl bg-black/40">
+                <button
+                  type="button"
+                  onClick={() => onInspectEntryId(item.entryId)}
+                  aria-label={`Ver detalhes de ${item.title}`}
+                  className="aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl bg-black/40 text-left focus:outline-none"
+                >
                   {item.coverImage && (
                     <img
                       src={item.coverImage}
                       alt={item.title}
                       loading="lazy"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition hover:scale-105"
                     />
                   )}
-                </div>
+                </button>
 
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-display text-sm font-bold text-white">
+                  <button
+                    type="button"
+                    onClick={() => onInspectEntryId(item.entryId)}
+                    className="block max-w-full truncate text-left font-display text-sm font-bold text-white transition hover:underline"
+                  >
                     {item.title}
-                  </h3>
+                  </button>
                   <p className="mt-0.5 text-xs text-slate-300">
                     Episódio{' '}
                     <span className="font-semibold" style={{ color: 'var(--accent)' }}>

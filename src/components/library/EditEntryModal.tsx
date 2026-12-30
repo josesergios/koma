@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Trash2, X } from 'lucide-react';
+import { Check, Copy, Trash2, X } from 'lucide-react';
 import { sanitizeCustomUrl } from '../../domain/urlSanitizer';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
 import { getMediaTotalUnits, type MediaMetadata } from '../../types/media';
@@ -8,6 +8,7 @@ interface EditEntryModalProps {
   entry: LibraryEntry;
   media: MediaMetadata | null;
   onClose: () => void;
+  onCopyTitle?: (title: string) => void;
   onSave: (updates: {
     status: EntryStatus;
     progress: number;
@@ -24,16 +25,36 @@ const STATUS_OPTIONS: Array<{ value: EntryStatus; label: string }> = [
   { value: 'COMPLETED', label: 'Concluído' },
 ];
 
-export function EditEntryModal({ entry, media, onClose, onSave, onDelete }: EditEntryModalProps) {
+export function EditEntryModal({
+  entry,
+  media,
+  onClose,
+  onCopyTitle,
+  onSave,
+  onDelete,
+}: EditEntryModalProps) {
   const [status, setStatus] = useState<EntryStatus>(entry.status);
   const [progress, setProgress] = useState<string>(String(entry.progress));
   const [isFavorite, setIsFavorite] = useState<boolean>(entry.isFavorite);
   const [customUrl, setCustomUrl] = useState<string>(entry.customUrl ?? '');
   const [urlError, setUrlError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const totalUnits = getMediaTotalUnits(media);
-  const unitLabel = entry.type === 'ANIME' ? 'Episódios assistidos' : 'Capítulos lidos';
+  const unitLabel = entry.type === 'ANIME' ? 'Episódios' : 'Capítulos';
+  const displayTitle = media?.title ?? `Obra #${entry.anilistId}`;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard?.writeText(displayTitle);
+    } catch {
+      // ignore
+    }
+    setCopied(true);
+    onCopyTitle?.(displayTitle);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -75,6 +96,9 @@ export function EditEntryModal({ entry, media, onClose, onSave, onDelete }: Edit
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-entry-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
         {/* Optional AniList Banner Header */}
@@ -90,18 +114,37 @@ export function EditEntryModal({ entry, media, onClose, onSave, onDelete }: Edit
         )}
 
         <div className="p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
               <span
                 className="text-[11px] font-semibold uppercase tracking-wider"
                 style={{ color: 'var(--accent)' }}
               >
                 {entry.type === 'ANIME' ? 'Anime' : 'Mangá'}
               </span>
-              <h2 id="edit-entry-title" className="font-display text-base font-bold text-white">
-                {media?.title ?? `Obra #${entry.anilistId}`}
-              </h2>
+              <div className="mt-0.5 flex items-center gap-1.5">
+                <h2
+                  id="edit-entry-title"
+                  className="truncate font-display text-base font-bold text-white"
+                >
+                  {displayTitle}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy()}
+                  aria-label="Copiar nome"
+                  title="Copiar nome"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white"
+                >
+                  {copied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
             </div>
+
             <button
               type="button"
               onClick={onClose}
@@ -113,13 +156,14 @@ export function EditEntryModal({ entry, media, onClose, onSave, onDelete }: Edit
           </div>
 
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
+            {/* Properly aligned grid with full width for "Acompanhando" */}
+            <div className="grid grid-cols-[1.4fr_1fr] items-end gap-3">
+              <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-slate-300">Status</span>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as EntryStatus)}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2.5 text-sm text-white outline-none focus:border-white/30"
+                  className="h-11 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-sm text-white outline-none focus:border-white/30"
                 >
                   {STATUS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -129,18 +173,25 @@ export function EditEntryModal({ entry, media, onClose, onSave, onDelete }: Edit
                 </select>
               </label>
 
-              <label className="block">
-                <span className="text-xs font-medium text-slate-300">
-                  {unitLabel} {totalUnits ? `(máx. ${totalUnits})` : ''}
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={totalUnits ?? undefined}
-                  value={progress}
-                  onChange={(e) => setProgress(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2.5 text-sm text-white outline-none focus:border-white/30"
-                />
+              <label className="flex flex-col gap-1.5">
+                <span className="truncate text-xs font-medium text-slate-300">{unitLabel}</span>
+                <div className="relative flex items-center">
+                  <input
+                    type="number"
+                    min={0}
+                    max={totalUnits ?? undefined}
+                    value={progress}
+                    onChange={(e) => setProgress(e.target.value)}
+                    className={`h-11 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-sm text-white outline-none focus:border-white/30 ${
+                      totalUnits ? 'pr-12' : ''
+                    }`}
+                  />
+                  {totalUnits && (
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-500">
+                      / {totalUnits}
+                    </span>
+                  )}
+                </div>
               </label>
             </div>
 
@@ -156,7 +207,7 @@ export function EditEntryModal({ entry, media, onClose, onSave, onDelete }: Edit
                   setCustomUrl(e.target.value);
                   if (urlError) setUrlError(null);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-white/30"
+                className="mt-1.5 h-11 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-sm text-white placeholder-slate-500 outline-none focus:border-white/30"
               />
               {urlError && <p className="mt-1 text-xs text-rose-400">{urlError}</p>}
             </label>

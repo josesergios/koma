@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { DiscoverView } from './components/discover/DiscoverView';
 import { AppShell, type ActiveTab } from './components/layout/AppShell';
+import { EditEntryModal } from './components/library/EditEntryModal';
 import { LibraryView } from './components/library/LibraryView';
 import { RadarView } from './components/radar/RadarView';
+import { MediaDetailModal } from './components/ui/MediaDetailModal';
 import { buildRadarReleases } from './domain/schedule';
 import { useAuth } from './hooks/useAuth';
 import { useLibrary } from './hooks/useLibrary';
@@ -10,11 +12,14 @@ import { useMediaMetadata } from './hooks/useMediaMetadata';
 import { usePushNotifications } from './hooks/usePushNotifications';
 import { useTheme } from './hooks/useTheme';
 import { useToast } from './hooks/useToast';
-import type { EnrichedLibraryEntry, EntryStatus, LibraryEntry } from './types/library';
+import { makeEntryId, type EnrichedLibraryEntry, type EntryStatus, type LibraryEntry } from './types/library';
 import type { MediaMetadata } from './types/media';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('library');
+  const [inspectedMedia, setInspectedMedia] = useState<MediaMetadata | null>(null);
+  const [quickEditEntry, setQuickEditEntry] = useState<LibraryEntry | null>(null);
+
   const { user, loading: authLoading, configured, signInWithGoogle, logout } = useAuth();
   const { themeId, setThemeId, dynamicColors, toggleDynamicColors } = useTheme();
   const { toasts, pushToast, dismiss } = useToast();
@@ -37,6 +42,7 @@ export function App() {
     [entries, mediaMap]
   );
 
+  const entryById = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
   const libraryEntryIdSet = useMemo(() => new Set(entries.map((e) => e.id)), [entries]);
   const radarCount = useMemo(() => buildRadarReleases(enrichedEntries).length, [enrichedEntries]);
 
@@ -126,6 +132,14 @@ export function App() {
     pushToast(res.message, res.ok ? 'success' : 'error');
   };
 
+  const handleCopyTitle = (title: string) => {
+    pushToast(`"${title}" copiado!`, 'success');
+  };
+
+  const inspectedEntry = inspectedMedia
+    ? (entryById.get(makeEntryId(inspectedMedia.type, inspectedMedia.id)) ?? null)
+    : null;
+
   return (
     <AppShell
       activeTab={activeTab}
@@ -156,6 +170,8 @@ export function App() {
           onUpdateEntry={handleUpdateEntry}
           onDeleteEntry={handleDeleteEntry}
           onGoDiscover={() => setActiveTab('discover')}
+          onInspectMedia={(media) => setInspectedMedia(media)}
+          onCopyTitle={handleCopyTitle}
         />
       )}
 
@@ -167,11 +183,42 @@ export function App() {
           pushBusy={push.busy}
           isSignedIn={Boolean(user)}
           onTogglePush={() => void handleTogglePush()}
+          onInspectEntryId={(entryId) => {
+            const entry = entryById.get(entryId);
+            const media = entry ? mediaMap.get(entry.anilistId) : null;
+            if (media) setInspectedMedia(media);
+          }}
         />
       )}
 
       {activeTab === 'discover' && (
-        <DiscoverView libraryEntryIds={libraryEntryIdSet} onQuickAdd={handleQuickAdd} />
+        <DiscoverView
+          libraryEntryIds={libraryEntryIdSet}
+          onQuickAdd={handleQuickAdd}
+          onInspectMedia={(media) => setInspectedMedia(media)}
+        />
+      )}
+
+      {inspectedMedia && (
+        <MediaDetailModal
+          media={inspectedMedia}
+          entry={inspectedEntry}
+          onClose={() => setInspectedMedia(null)}
+          onCopyTitle={handleCopyTitle}
+          onQuickAdd={handleQuickAdd}
+          onOpenEdit={(entry) => setQuickEditEntry(entry)}
+        />
+      )}
+
+      {quickEditEntry && (
+        <EditEntryModal
+          entry={quickEditEntry}
+          media={mediaMap.get(quickEditEntry.anilistId) ?? null}
+          onClose={() => setQuickEditEntry(null)}
+          onCopyTitle={handleCopyTitle}
+          onSave={(updates) => handleUpdateEntry(quickEditEntry, updates)}
+          onDelete={() => handleDeleteEntry(quickEditEntry.id)}
+        />
       )}
     </AppShell>
   );

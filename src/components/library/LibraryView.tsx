@@ -31,6 +31,8 @@ interface LibraryViewProps {
   ) => Promise<void>;
   onDeleteEntry: (entryId: string) => Promise<void>;
   onGoDiscover: () => void;
+  onInspectMedia: (media: MediaMetadata, entry: LibraryEntry) => void;
+  onCopyTitle: (title: string) => void;
 }
 
 const TYPE_PILLS: Array<{ value: MediaType | 'ALL'; label: string }> = [
@@ -59,6 +61,8 @@ export function LibraryView({
   onUpdateEntry,
   onDeleteEntry,
   onGoDiscover,
+  onInspectMedia,
+  onCopyTitle,
 }: LibraryViewProps) {
   const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
@@ -255,6 +259,7 @@ export function LibraryView({
                 onIncrement={() => void onIncrement(entry, media)}
                 onToggleFavorite={() => void onToggleFavorite(entry)}
                 onEdit={() => setEditingEntry(entry)}
+                onInspect={media ? () => onInspectMedia(media, entry) : undefined}
               />
             );
           })}
@@ -266,6 +271,7 @@ export function LibraryView({
           entry={editingEntry}
           media={mediaMap.get(editingEntry.anilistId) ?? null}
           onClose={() => setEditingEntry(null)}
+          onCopyTitle={onCopyTitle}
           onSave={(updates) => onUpdateEntry(editingEntry, updates)}
           onDelete={() => onDeleteEntry(editingEntry.id)}
         />

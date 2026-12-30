@@ -8,9 +8,14 @@ import { SkeletonGrid } from '../ui/SkeletonCard';
 interface DiscoverViewProps {
   libraryEntryIds: Set<string>;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
+  onInspectMedia: (media: MediaMetadata) => void;
 }
 
-export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps) {
+export function DiscoverView({
+  libraryEntryIds,
+  onQuickAdd,
+  onInspectMedia,
+}: DiscoverViewProps) {
   const [mediaType, setMediaType] = useState<MediaType>('ANIME');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -161,6 +166,7 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
               items={searchResults}
               libraryEntryIds={libraryEntryIds}
               onQuickAdd={onQuickAdd}
+              onInspectMedia={onInspectMedia}
             />
           )}
         </div>
@@ -178,6 +184,7 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
                 items={trending}
                 libraryEntryIds={libraryEntryIds}
                 onQuickAdd={onQuickAdd}
+                onInspectMedia={onInspectMedia}
               />
             )}
           </div>
@@ -194,6 +201,7 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
                 items={popular}
                 libraryEntryIds={libraryEntryIds}
                 onQuickAdd={onQuickAdd}
+                onInspectMedia={onInspectMedia}
               />
             )}
           </div>
@@ -207,9 +215,15 @@ interface DiscoverGridProps {
   items: MediaMetadata[];
   libraryEntryIds: Set<string>;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
+  onInspectMedia: (media: MediaMetadata) => void;
 }
 
-function DiscoverGrid({ items, libraryEntryIds, onQuickAdd }: DiscoverGridProps) {
+function DiscoverGrid({
+  items,
+  libraryEntryIds,
+  onQuickAdd,
+  onInspectMedia,
+}: DiscoverGridProps) {
   return (
     <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
       {items.map((media) => {
@@ -218,20 +232,27 @@ function DiscoverGrid({ items, libraryEntryIds, onQuickAdd }: DiscoverGridProps)
         return (
           <article
             key={entryId}
-            className="flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-[var(--bg-card)] shadow-lg shadow-black/25"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-[var(--bg-card)] shadow-lg shadow-black/25 transition hover:border-white/15"
           >
             <div className="relative aspect-[2/3] w-full overflow-hidden bg-black/40">
-              {media.coverImage && (
-                <img
-                  src={media.coverImage}
-                  alt={media.title}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              )}
+              <button
+                type="button"
+                onClick={() => onInspectMedia(media)}
+                aria-label={`Ver detalhes de ${media.title}`}
+                className="block h-full w-full text-left focus:outline-none"
+              >
+                {media.coverImage && (
+                  <img
+                    src={media.coverImage}
+                    alt={media.title}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                  />
+                )}
+              </button>
               {media.averageScore && (
                 <span
-                  className="absolute top-2 right-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm"
+                  className="pointer-events-none absolute top-2 right-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm"
                   style={{ color: 'var(--accent)' }}
                 >
                   {media.averageScore}%
@@ -241,9 +262,13 @@ function DiscoverGrid({ items, libraryEntryIds, onQuickAdd }: DiscoverGridProps)
 
             <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
               <div>
-                <h3 className="line-clamp-2 text-xs font-semibold leading-snug text-slate-100">
+                <button
+                  type="button"
+                  onClick={() => onInspectMedia(media)}
+                  className="line-clamp-2 text-left text-xs font-semibold leading-snug text-slate-100 transition hover:text-white"
+                >
                   {media.title}
-                </h3>
+                </button>
                 <p className="mt-1 text-[11px] text-slate-400">
                   {media.type === 'ANIME'
                     ? media.episodes

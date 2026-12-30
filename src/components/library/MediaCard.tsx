@@ -12,6 +12,7 @@ interface MediaCardProps {
   onIncrement: () => void;
   onToggleFavorite: () => void;
   onEdit: () => void;
+  onInspect?: () => void;
 }
 
 export function MediaCard({
@@ -21,6 +22,7 @@ export function MediaCard({
   onIncrement,
   onToggleFavorite,
   onEdit,
+  onInspect,
 }: MediaCardProps) {
   const totalUnits = getMediaTotalUnits(media);
   const percent = computeProgressPercent(entry.progress, totalUnits);
@@ -42,18 +44,26 @@ export function MediaCard({
     >
       {/* Cover */}
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-black/40">
-        {media?.coverImage ? (
-          <img
-            src={media.coverImage}
-            alt={media.title}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-white/5 p-3 text-center text-xs text-slate-400">
-            {media?.title ?? `#${entry.anilistId}`}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={onInspect}
+          disabled={!media}
+          aria-label={`Ver detalhes de ${media?.title ?? `Obra #${entry.anilistId}`}`}
+          className="block h-full w-full text-left focus:outline-none disabled:cursor-default"
+        >
+          {media?.coverImage ? (
+            <img
+              src={media.coverImage}
+              alt={media.title}
+              loading="lazy"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-white/5 p-3 text-center text-xs text-slate-400">
+              {media?.title ?? `#${entry.anilistId}`}
+            </div>
+          )}
+        </button>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
 
@@ -109,9 +119,14 @@ export function MediaCard({
 
       {/* Body & Quick Actions */}
       <div className="flex flex-1 flex-col justify-between gap-2.5 p-3">
-        <h3 className="line-clamp-2 text-xs font-semibold leading-snug text-slate-100">
+        <button
+          type="button"
+          onClick={onInspect}
+          disabled={!media}
+          className="line-clamp-2 text-left text-xs font-semibold leading-snug text-slate-100 transition hover:text-white disabled:cursor-default"
+        >
           {media?.title ?? `Carregando #${entry.anilistId}...`}
-        </h3>
+        </button>
 
         <div className="flex items-center gap-1.5">
           <button

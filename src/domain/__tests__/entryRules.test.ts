@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { computeIncrementProgress, computeProgressPercent } from '../entryRules';
+import {
+  computeIncrementProgress,
+  computeProgressPercent,
+  getBehindEpisodeCount,
+} from '../entryRules';
 
 describe('computeIncrementProgress', () => {
   it('increments progress by 1 without changing WATCHING status before the end', () => {
@@ -58,5 +62,36 @@ describe('computeProgressPercent', () => {
   it('returns fallback progress bar value for unknown totals', () => {
     expect(computeProgressPercent(0, null)).toBe(0);
     expect(computeProgressPercent(5, null)).toBe(15);
+  });
+});
+
+describe('getBehindEpisodeCount', () => {
+  it('computes unwatched aired episodes for RELEASING anime', () => {
+    expect(
+      getBehindEpisodeCount(
+        { type: 'ANIME', status: 'WATCHING', progress: 10 },
+        {
+          status: 'RELEASING',
+          episodes: 24,
+          nextAiringEpisode: { episode: 14, airingAt: 0, timeUntilAiring: 0 },
+        }
+      )
+    ).toBe(3);
+  });
+
+  it('computes remaining episodes for FINISHED anime in WATCHING status and returns 0 for non-watching', () => {
+    expect(
+      getBehindEpisodeCount(
+        { type: 'ANIME', status: 'WATCHING', progress: 10 },
+        { status: 'FINISHED', episodes: 12, nextAiringEpisode: null }
+      )
+    ).toBe(2);
+
+    expect(
+      getBehindEpisodeCount(
+        { type: 'ANIME', status: 'PAUSED', progress: 2 },
+        { status: 'FINISHED', episodes: 12, nextAiringEpisode: null }
+      )
+    ).toBe(0);
   });
 });

@@ -1,12 +1,4 @@
-export type ThemeId =
-  | 'mono'
-  | 'crimson'
-  | 'amber'
-  | 'midnight'
-  | 'emerald'
-  | 'violet'
-  | 'sakura'
-  | 'light';
+export type ThemeId = 'mono' | 'crimson' | 'amber' | 'midnight' | 'light';
 
 export type LibraryLayout = 'grid2' | 'grid3' | 'list';
 export type LibrarySort = 'recent' | 'title' | 'progress' | 'score';
@@ -56,7 +48,7 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: 'midnight',
     name: 'Meia-Noite Índigo',
-    description: 'Azul noturno + índigo/ciano',
+    description: 'Azul noturno + índigo',
     isLight: false,
     bgApp: '#0B0F19',
     bgCard: '#151C2C',
@@ -64,48 +56,18 @@ export const THEMES: ThemeDefinition[] = [
     swatch: '#6366F1',
   },
   {
-    id: 'emerald',
-    name: 'Matcha Esmeralda',
-    description: 'Grafite escuro + verde menta',
-    isLight: false,
-    bgApp: '#080C0A',
-    bgCard: '#121A16',
-    accent: '#10B981',
-    swatch: '#10B981',
-  },
-  {
-    id: 'violet',
-    name: 'Cyber Violeta',
-    description: 'Obsidiana + roxo neon',
-    isLight: false,
-    bgApp: '#0A0812',
-    bgCard: '#161224',
-    accent: '#A855F7',
-    swatch: '#A855F7',
-  },
-  {
-    id: 'sakura',
-    name: 'Sakura Noturno',
-    description: 'Fundo escuro + rosa suave',
-    isLight: false,
-    bgApp: '#0D090C',
-    bgCard: '#191318',
-    accent: '#EC4899',
-    swatch: '#EC4899',
-  },
-  {
     id: 'light',
     name: 'Papel Claro',
     description: 'Modo claro limpo estilo mangá',
     isLight: true,
-    bgApp: '#F8FAFC',
+    bgApp: '#F4F5F7',
     bgCard: '#FFFFFF',
     accent: '#E11D48',
     swatch: '#E11D48',
   },
 ];
 
-export const DEFAULT_THEME_ID: ThemeId = 'crimson';
+export const DEFAULT_THEME_ID: ThemeId = 'mono';
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 

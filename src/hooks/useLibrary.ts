@@ -31,19 +31,32 @@ function writeLocalEntries(entries: LibraryEntry[]): void {
   }
 }
 
+function clearLocalEntries(): void {
+  try {
+    localStorage.removeItem(LOCAL_DEMO_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function useLibrary(userId: string | null) {
   const [entries, setEntries] = useState<LibraryEntry[]>(() => (userId ? [] : readLocalEntries()));
+  const [pendingLocalEntries, setPendingLocalEntries] = useState<LibraryEntry[]>(() =>
+    userId ? readLocalEntries() : []
+  );
   const [loading, setLoading] = useState<boolean>(Boolean(userId));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) {
       setEntries(readLocalEntries());
+      setPendingLocalEntries([]);
       setLoading(false);
       setError(null);
       return;
     }
 
+    setPendingLocalEntries(readLocalEntries());
     setLoading(true);
     const unsubscribe = subscribeToUserLibrary(
       userId,
@@ -162,8 +175,32 @@ export function useLibrary(userId: string | null) {
     [saveEntry]
   );
 
+  const migrateLocalToCloud = useCallback(async () => {
+    if (!userId || pendingLocalEntries.length === 0) return;
+    for (const local of pendingLocalEntries) {
+      await upsertLibraryEntry(userId, {
+        anilistId: local.anilistId,
+        type: local.type,
+        status: local.status,
+        progress: local.progress,
+        isFavorite: local.isFavorite,
+        customUrl: local.customUrl,
+        rating: local.rating ?? null,
+        notes: local.notes ?? null,
+      });
+    }
+    clearLocalEntries();
+    setPendingLocalEntries([]);
+  }, [userId, pendingLocalEntries]);
+
+  const discardLocalEntries = useCallback(() => {
+    clearLocalEntries();
+    setPendingLocalEntries([]);
+  }, []);
+
   return {
     entries,
+    pendingLocalCount: userId ? pendingLocalEntries.length : 0,
     loading,
     error,
     saveEntry,
@@ -172,5 +209,7 @@ export function useLibrary(userId: string | null) {
     toggleFavorite,
     addFromMedia,
     importEntries,
+    migrateLocalToCloud,
+    discardLocalEntries,
   };
 }

@@ -28,9 +28,27 @@ service cloud.firestore {
         || (data.notes is string && data.notes.size() <= 500);
     }
 
+    function isValidOptionalPreferences(data) {
+      return !('preferences' in data)
+        || (data.preferences is map
+          && data.preferences.keys().hasOnly([
+            'themeId',
+            'dynamicColors',
+            'libraryLayout',
+            'titleLanguage',
+            'sortBy'
+          ])
+          && data.preferences.themeId in ['mono', 'crimson', 'amber', 'midnight', 'light']
+          && data.preferences.dynamicColors is bool
+          && data.preferences.libraryLayout in ['grid2', 'grid3', 'list']
+          && data.preferences.titleLanguage in ['romaji', 'english', 'native']
+          && data.preferences.sortBy in ['recent', 'title', 'progress', 'score']);
+    }
+
     function isValidUserProfile(data) {
-      return data.keys().hasOnly(['notificationsEnabled', 'updatedAt'])
-        && data.notificationsEnabled is bool
+      return data.keys().hasOnly(['notificationsEnabled', 'preferences', 'updatedAt'])
+        && (!('notificationsEnabled' in data) || data.notificationsEnabled is bool)
+        && isValidOptionalPreferences(data)
         && data.updatedAt is timestamp;
     }
 

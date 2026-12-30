@@ -21,6 +21,7 @@ import { makeEntryId } from '../../types/library';
 import {
   resolveMediaTitle,
   type MediaMetadata,
+  type MediaReleaseStatus,
   type MediaType,
   type TitleLanguage,
 } from '../../types/media';
@@ -48,6 +49,21 @@ const SEASON_GENRES: Array<{ value: string; label: string }> = [
   { value: 'Supernatural', label: 'Sobrenatural' },
 ];
 
+const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
+  RELEASING: 'Em andamento',
+  FINISHED: 'Finalizado',
+  NOT_YET_RELEASED: 'Em breve',
+  CANCELLED: 'Cancelado',
+  HIATUS: 'Hiato',
+};
+
+const WEEKDAY_SHORT = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
+
+function formatAiringWeekday(airingAtSec: number): string {
+  const raw = WEEKDAY_SHORT.format(new Date(airingAtSec * 1000)).replace('.', '');
+  return raw.length > 0 ? raw[0].toUpperCase() + raw.slice(1) : raw;
+}
+
 export function DiscoverView({
   libraryEntryIds,
   titleLanguage,
@@ -61,13 +77,11 @@ export function DiscoverView({
   const [searchResults, setSearchResults] = useState<MediaMetadata[]>([]);
   const [searching, setSearching] = useState(false);
 
-  // Seasonal guide state
   const [seasonSel, setSeasonSel] = useState<SeasonSelection>(() => getCurrentAnimeSeason());
   const [seasonGenre, setSeasonGenre] = useState<string>('ALL');
   const [seasonalItems, setSeasonalItems] = useState<MediaMetadata[]>([]);
   const [seasonalLoading, setSeasonalLoading] = useState(true);
 
-  // Rankings state
   const [trending, setTrending] = useState<MediaMetadata[]>([]);
   const [popular, setPopular] = useState<MediaMetadata[]>([]);
   const [rankingsLoading, setRankingsLoading] = useState(false);
@@ -78,7 +92,6 @@ export function DiscoverView({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  // Fetch seasonal anime
   useEffect(() => {
     if (mode !== 'seasonal' || debouncedQuery) return;
     let active = true;
@@ -106,7 +119,6 @@ export function DiscoverView({
     };
   }, [mode, seasonSel, seasonGenre, debouncedQuery]);
 
-  // Fetch rankings when in rankings mode
   useEffect(() => {
     if (mode !== 'rankings' || debouncedQuery) return;
     let active = true;
@@ -135,7 +147,6 @@ export function DiscoverView({
     };
   }, [mode, mediaType, debouncedQuery]);
 
-  // Execute search
   useEffect(() => {
     if (!debouncedQuery) {
       setSearchResults([]);
@@ -438,11 +449,12 @@ function DiscoverGrid({
         const entryId = makeEntryId(media.type, media.id);
         const alreadyAdded = libraryEntryIds.has(entryId);
         const displayTitle = resolveMediaTitle(media, titleLanguage);
+        const isUpcoming = media.status === 'NOT_YET_RELEASED';
 
         return (
           <article
             key={entryId}
-            className="group flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-[var(--bg-card)] shadow-lg shadow-black/25 transition hover:border-white/15"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-[var(--bg-card)] shadow-lg shadow-black/20 transition hover:border-white/15"
           >
             <div className="relative aspect-[2/3] w-full overflow-hidden bg-black/40">
               <button
@@ -460,17 +472,30 @@ function DiscoverGrid({
                   />
                 )}
               </button>
+
+              {/* Top-left release status */}
+              <span
+                className={`on-cover pointer-events-none absolute top-2 left-2 rounded-lg px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide backdrop-blur-sm ${
+                  media.status === 'RELEASING'
+                    ? 'bg-emerald-500/85 text-white'
+                    : media.status === 'NOT_YET_RELEASED'
+                      ? 'bg-amber-500/85 text-white'
+                      : 'bg-black/75 text-white'
+                }`}
+              >
+                {SHORT_RELEASE_LABEL[media.status]}
+              </span>
+
               {media.averageScore && (
-                <span
-                  className="pointer-events-none absolute top-2 right-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm"
-                  style={{ color: 'var(--accent)' }}
-                >
+                <span className="on-cover pointer-events-none absolute top-2 right-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
                   {media.averageScore}%
                 </span>
               )}
+
               {media.nextAiringEpisode && (
-                <span className="pointer-events-none absolute bottom-2 left-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                  Ep {media.nextAiringEpisode.episode}
+                <span className="on-cover pointer-events-none absolute bottom-2 left-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                  {formatAiringWeekday(media.nextAiringEpisode.airingAt)} • Ep{' '}
+                  {media.nextAiringEpisode.episode}
                 </span>
               )}
             </div>
@@ -490,7 +515,7 @@ function DiscoverGrid({
                     : media.type === 'ANIME'
                       ? media.episodes
                         ? `${media.episodes} eps`
-                        : 'Em lançamento'
+                        : 'Em andamento'
                       : media.chapters
                         ? `${media.chapters} caps`
                         : 'Em publicação'}
@@ -503,7 +528,7 @@ function DiscoverGrid({
                 onClick={() => void onQuickAdd(media)}
                 className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition active:scale-[0.97] ${
                   alreadyAdded
-                    ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 cursor-default'
+                    ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 cursor-default'
                     : 'shadow-sm hover:brightness-110'
                 }`}
                 style={
@@ -523,7 +548,7 @@ function DiscoverGrid({
                 ) : (
                   <>
                     <Plus className="h-3.5 w-3.5" />
-                    Adicionar
+                    {isUpcoming ? 'Na fila' : 'Adicionar'}
                   </>
                 )}
               </button>

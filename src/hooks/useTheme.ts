@@ -6,57 +6,55 @@ import {
   type LibrarySort,
   type ThemeId,
 } from '../domain/theme';
+import {
+  saveUserPreferences,
+  subscribeToUserPreferences,
+  type CloudUserPreferences,
+} from '../services/firestore';
 import type { TitleLanguage } from '../types/media';
 
 const PREFS_KEY = 'koma:prefs:v1';
 
-interface StoredPreferences {
-  themeId: ThemeId;
-  dynamicColors: boolean;
-  libraryLayout: LibraryLayout;
-  titleLanguage: TitleLanguage;
-  sortBy: LibrarySort;
-}
-
-const DEFAULT_PREFS: StoredPreferences = {
+const DEFAULT_PREFS: CloudUserPreferences = {
   themeId: DEFAULT_THEME_ID,
-  dynamicColors: true,
+  dynamicColors: false,
   libraryLayout: 'grid2',
   titleLanguage: 'romaji',
   sortBy: 'recent',
 };
 
-function readPrefs(): StoredPreferences {
+function normalizePrefs(raw: Partial<CloudUserPreferences> | null | undefined): CloudUserPreferences {
+  if (!raw) return DEFAULT_PREFS;
+  return {
+    themeId: getThemeById(raw.themeId).id,
+    dynamicColors: typeof raw.dynamicColors === 'boolean' ? raw.dynamicColors : false,
+    libraryLayout:
+      raw.libraryLayout === 'grid3' || raw.libraryLayout === 'list' ? raw.libraryLayout : 'grid2',
+    titleLanguage:
+      raw.titleLanguage === 'english' || raw.titleLanguage === 'native'
+        ? raw.titleLanguage
+        : 'romaji',
+    sortBy:
+      raw.sortBy === 'title' || raw.sortBy === 'progress' || raw.sortBy === 'score'
+        ? raw.sortBy
+        : 'recent',
+  };
+}
+
+function readLocalPrefs(): CloudUserPreferences {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
-    const parsed = JSON.parse(raw) as Partial<StoredPreferences>;
-    return {
-      themeId: getThemeById(parsed.themeId).id,
-      dynamicColors: parsed.dynamicColors ?? true,
-      libraryLayout:
-        parsed.libraryLayout === 'grid3' || parsed.libraryLayout === 'list'
-          ? parsed.libraryLayout
-          : 'grid2',
-      titleLanguage:
-        parsed.titleLanguage === 'english' || parsed.titleLanguage === 'native'
-          ? parsed.titleLanguage
-          : 'romaji',
-      sortBy:
-        parsed.sortBy === 'title' ||
-        parsed.sortBy === 'progress' ||
-        parsed.sortBy === 'score'
-          ? parsed.sortBy
-          : 'recent',
-    };
+    return normalizePrefs(JSON.parse(raw) as Partial<CloudUserPreferences>);
   } catch {
     return DEFAULT_PREFS;
   }
 }
 
-export function useTheme() {
-  const [prefs, setPrefs] = useState<StoredPreferences>(readPrefs);
+export function useTheme(userId: string | null = null) {
+  const [prefs, setPrefs] = useState<CloudUserPreferences>(readLocalPrefs);
 
+  // Apply theme to DOM & persist locally
   useEffect(() => {
     const theme = getThemeById(prefs.themeId);
     document.documentElement.dataset.theme = theme.id;
@@ -74,25 +72,46 @@ export function useTheme() {
     }
   }, [prefs]);
 
+  // Subscribe to cloud preferences when signed in
+  useEffect(() => {
+    if (!userId) return;
+    return subscribeToUserPreferences(userId, (remote) => {
+      setPrefs((prev) => normalizePrefs({ ...prev, ...remote }));
+    });
+  }, [userId]);
+
+  const updatePrefs = useCallback(
+    (updater: (prev: CloudUserPreferences) => CloudUserPreferences) => {
+      setPrefs((prev) => {
+        const next = updater(prev);
+        if (userId) {
+          void saveUserPreferences(userId, next).catch(() => undefined);
+        }
+        return next;
+      });
+    },
+    [userId]
+  );
+
   const setThemeId = useCallback(
-    (themeId: ThemeId) => setPrefs((p) => ({ ...p, themeId })),
-    []
+    (themeId: ThemeId) => updatePrefs((p) => ({ ...p, themeId })),
+    [updatePrefs]
   );
   const toggleDynamicColors = useCallback(
-    () => setPrefs((p) => ({ ...p, dynamicColors: !p.dynamicColors })),
-    []
+    () => updatePrefs((p) => ({ ...p, dynamicColors: !p.dynamicColors })),
+    [updatePrefs]
   );
   const setLibraryLayout = useCallback(
-    (libraryLayout: LibraryLayout) => setPrefs((p) => ({ ...p, libraryLayout })),
-    []
+    (libraryLayout: LibraryLayout) => updatePrefs((p) => ({ ...p, libraryLayout })),
+    [updatePrefs]
   );
   const setTitleLanguage = useCallback(
-    (titleLanguage: TitleLanguage) => setPrefs((p) => ({ ...p, titleLanguage })),
-    []
+    (titleLanguage: TitleLanguage) => updatePrefs((p) => ({ ...p, titleLanguage })),
+    [updatePrefs]
   );
   const setSortBy = useCallback(
-    (sortBy: LibrarySort) => setPrefs((p) => ({ ...p, sortBy })),
-    []
+    (sortBy: LibrarySort) => updatePrefs((p) => ({ ...p, sortBy })),
+    [updatePrefs]
   );
 
   return {

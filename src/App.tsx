@@ -20,7 +20,12 @@ import {
   type EntryStatus,
   type LibraryEntry,
 } from './types/library';
-import { resolveMediaTitle, type MediaMetadata, type MediaRelationItem } from './types/media';
+import {
+  resolveMediaTitle,
+  type MediaMetadata,
+  type MediaRelationItem,
+  type MediaReleaseStatus,
+} from './types/media';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('library');
@@ -40,11 +45,12 @@ export function App() {
     setTitleLanguage,
     sortBy,
     setSortBy,
-  } = useTheme();
+  } = useTheme(user?.uid ?? null);
   const { toasts, pushToast, dismiss } = useToast();
 
   const {
     entries,
+    pendingLocalCount,
     loading: libraryLoading,
     saveEntry,
     removeEntry,
@@ -52,6 +58,8 @@ export function App() {
     toggleFavorite,
     addFromMedia,
     importEntries,
+    migrateLocalToCloud,
+    discardLocalEntries,
   } = useLibrary(user?.uid ?? null);
 
   const entryIds = useMemo(() => entries.map((e) => e.anilistId), [entries]);
@@ -117,7 +125,10 @@ export function App() {
     try {
       const result = await incrementEntry(entry, media, -1);
       const unit = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
-      pushToast(`${resolveMediaTitle(media, titleLanguage, 'Progresso')}: ${unit} ${result.progress}`, 'info');
+      pushToast(
+        `${resolveMediaTitle(media, titleLanguage, 'Progresso')}: ${unit} ${result.progress}`,
+        'info'
+      );
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Erro ao atualizar progresso.', 'error');
     }
@@ -167,10 +178,19 @@ export function App() {
     }
   };
 
-  const handleQuickAdd = async (media: Pick<MediaMetadata, 'id' | 'type' | 'title'>) => {
+  const handleQuickAdd = async (
+    media: Pick<MediaMetadata, 'id' | 'type' | 'title'> & { status?: MediaReleaseStatus }
+  ) => {
+    const initialStatus: EntryStatus =
+      media.status === 'NOT_YET_RELEASED' ? 'PLANNING' : 'WATCHING';
     try {
-      await addFromMedia(media, 'WATCHING');
-      pushToast(`${media.title} adicionado à estante!`, 'success');
+      await addFromMedia(media, initialStatus);
+      pushToast(
+        initialStatus === 'PLANNING'
+          ? `${media.title} adicionado em Na fila!`
+          : `${media.title} adicionado à estante!`,
+        'success'
+      );
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Erro ao adicionar obra.', 'error');
     }
@@ -188,6 +208,15 @@ export function App() {
       if (full) setInspectedMedia(full);
     } catch {
       pushToast('Não foi possível abrir os detalhes da obra relacionada.', 'error');
+    }
+  };
+
+  const handleMigrateLocal = async () => {
+    try {
+      await migrateLocalToCloud();
+      pushToast('Obras locais importadas para sua conta Google!', 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Erro ao migrar obras locais.', 'error');
     }
   };
 
@@ -228,6 +257,9 @@ export function App() {
           layout={libraryLayout}
           titleLanguage={titleLanguage}
           sortBy={sortBy}
+          pendingLocalCount={pendingLocalCount}
+          onMigrateLocal={handleMigrateLocal}
+          onDiscardLocal={discardLocalEntries}
           onRefreshMetadata={() => void refreshMetadata()}
           onIncrement={handleIncrement}
           onDecrement={handleDecrement}
@@ -246,6 +278,7 @@ export function App() {
           pushSupported={push.supported}
           pushEnabled={push.enabled}
           pushBusy={push.busy}
+          pushPermission={push.permission}
           isSignedIn={Boolean(user)}
           onTogglePush={() => void handleTogglePush()}
           onInspectEntryId={(entryId) => {

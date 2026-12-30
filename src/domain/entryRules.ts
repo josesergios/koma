@@ -1,4 +1,5 @@
 import type { EntryStatus, LibraryEntry } from '../types/library';
+import type { MediaMetadata } from '../types/media';
 
 export interface ProgressUpdateResult {
   progress: number;
@@ -43,4 +44,28 @@ export function computeProgressPercent(progress: number, totalUnits: number | nu
     return progress > 0 ? 15 : 0;
   }
   return Math.max(0, Math.min(100, Math.round((progress / totalUnits) * 100)));
+}
+
+/**
+ * Returns how many already-aired episodes are available beyond the user's current progress
+ * for a WATCHING anime (e.g. nextAiringEpisode is 14 => 13 aired; user at 11 => 2 behind).
+ */
+export function getBehindEpisodeCount(
+  entry: Pick<LibraryEntry, 'type' | 'status' | 'progress'>,
+  media: Pick<MediaMetadata, 'status' | 'episodes' | 'nextAiringEpisode'> | null | undefined
+): number {
+  if (!media || entry.type !== 'ANIME' || entry.status !== 'WATCHING') {
+    return 0;
+  }
+
+  if (media.status === 'RELEASING' && media.nextAiringEpisode) {
+    const airedCount = Math.max(0, media.nextAiringEpisode.episode - 1);
+    return Math.max(0, airedCount - entry.progress);
+  }
+
+  if (media.status === 'FINISHED' && typeof media.episodes === 'number' && media.episodes > 0) {
+    return Math.max(0, media.episodes - entry.progress);
+  }
+
+  return 0;
 }

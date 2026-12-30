@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Compass, RefreshCw, Search, Star, X } from 'lucide-react';
-import { computeProgressPercent } from '../../domain/entryRules';
+import { CloudUpload, Compass, RefreshCw, Search, Star, X } from 'lucide-react';
+import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import {
   DEFAULT_LIBRARY_FILTERS,
   filterLibraryEntries,
@@ -28,6 +28,9 @@ interface LibraryViewProps {
   layout: LibraryLayout;
   titleLanguage: TitleLanguage;
   sortBy: LibrarySort;
+  pendingLocalCount: number;
+  onMigrateLocal: () => Promise<void>;
+  onDiscardLocal: () => void;
   onRefreshMetadata: () => void;
   onIncrement: (entry: LibraryEntry, media: MediaMetadata | null) => Promise<void>;
   onDecrement: (entry: LibraryEntry, media: MediaMetadata | null) => Promise<void>;
@@ -55,8 +58,9 @@ const TYPE_PILLS: Array<{ value: MediaType | 'ALL'; label: string }> = [
   { value: 'MANGA', label: 'Mangá' },
 ];
 
-const STATUS_PILLS: Array<{ value: EntryStatus | 'ALL'; label: string }> = [
+const STATUS_PILLS: Array<{ value: EntryStatus | 'ALL' | 'BEHIND'; label: string }> = [
   { value: 'WATCHING', label: 'Acompanhando' },
+  { value: 'BEHIND', label: 'Atrasados' },
   { value: 'PLANNING', label: 'Na fila' },
   { value: 'PAUSED', label: 'Pausado' },
   { value: 'COMPLETED', label: 'Concluído' },
@@ -72,6 +76,9 @@ export function LibraryView({
   layout,
   titleLanguage,
   sortBy,
+  pendingLocalCount,
+  onMigrateLocal,
+  onDiscardLocal,
   onRefreshMetadata,
   onIncrement,
   onDecrement,
@@ -83,13 +90,25 @@ export function LibraryView({
   onCopyTitle,
 }: LibraryViewProps) {
   const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
+  const [onlyBehind, setOnlyBehind] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
+  const [migrating, setMigrating] = useState(false);
+
+  const behindTotalCount = useMemo(
+    () =>
+      entries.filter((e) => getBehindEpisodeCount(e, mediaMap.get(e.anilistId)) > 0).length,
+    [entries, mediaMap]
+  );
 
   const filtered = useMemo(() => {
-    const base = filterLibraryEntries(entries, filters);
-    const q = searchQuery.trim().toLowerCase();
+    const base = onlyBehind
+      ? filterLibraryEntries(entries, { ...filters, status: 'WATCHING' }).filter(
+          (entry) => getBehindEpisodeCount(entry, mediaMap.get(entry.anilistId)) > 0
+        )
+      : filterLibraryEntries(entries, filters);
 
+    const q = searchQuery.trim().toLowerCase();
     const matched = q
       ? base.filter((entry) => {
           const media = mediaMap.get(entry.anilistId);
@@ -131,7 +150,7 @@ export function LibraryView({
       }
       return b.updatedAt - a.updatedAt;
     });
-  }, [entries, filters, searchQuery, mediaMap, sortBy, titleLanguage]);
+  }, [entries, filters, onlyBehind, searchQuery, mediaMap, sortBy, titleLanguage]);
 
   const gridClass =
     layout === 'list'
@@ -140,8 +159,49 @@ export function LibraryView({
         ? 'grid grid-cols-3 gap-2.5 sm:grid-cols-4'
         : 'grid grid-cols-2 gap-3.5 sm:grid-cols-3';
 
+  const handleMigrate = async () => {
+    setMigrating(true);
+    try {
+      await onMigrateLocal();
+    } finally {
+      setMigrating(false);
+    }
+  };
+
   return (
     <section className="space-y-4">
+      {/* Local -> Cloud Migration Banner */}
+      {pendingLocalCount > 0 && (
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-950/30 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <CloudUpload className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <p className="text-xs text-slate-200">
+              Encontramos <strong>{pendingLocalCount}</strong>{' '}
+              {pendingLocalCount === 1 ? 'obra salva' : 'obras salvas'} localmente antes do login.
+              Deseja importar para sua conta?
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onDiscardLocal}
+              disabled={migrating}
+              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-white"
+            >
+              Descartar
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleMigrate()}
+              disabled={migrating}
+              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {migrating ? 'Importando...' : 'Importar'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Type + Favorites Row */}
       <div className="flex items-center justify-between gap-2">
         <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
@@ -176,7 +236,7 @@ export function LibraryView({
           aria-pressed={filters.onlyFavorites}
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
             filters.onlyFavorites
-              ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
+              ? 'border-amber-400/40 bg-amber-400/15 text-amber-400'
               : 'border-white/10 bg-[var(--bg-card)] text-slate-300 hover:border-white/20'
           }`}
         >
@@ -185,16 +245,23 @@ export function LibraryView({
         </button>
       </div>
 
-      {/* Status Pills */}
+      {/* Status + Behind Pills */}
       <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
         {STATUS_PILLS.map((pill) => {
-          const active = filters.status === pill.value;
+          const active = pill.value === 'BEHIND' ? onlyBehind : !onlyBehind && filters.status === pill.value;
           return (
             <button
               key={pill.value}
               type="button"
-              onClick={() => setFilters((f) => ({ ...f, status: pill.value }))}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+              onClick={() => {
+                if (pill.value === 'BEHIND') {
+                  setOnlyBehind(true);
+                } else {
+                  setOnlyBehind(false);
+                  setFilters((f) => ({ ...f, status: pill.value as EntryStatus | 'ALL' }));
+                }
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                 active ? '' : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
               }`}
               style={
@@ -207,14 +274,19 @@ export function LibraryView({
                   : undefined
               }
             >
-              {pill.label}
+              <span>{pill.label}</span>
+              {pill.value === 'BEHIND' && behindTotalCount > 0 && (
+                <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 text-[10px] font-bold text-emerald-400">
+                  {behindTotalCount}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Local Library Search (visible when user has entries) */}
-      {entries.length > 0 && (
+      {/* Local Library Search (only shown when library has > 6 items) */}
+      {entries.length > 6 && (
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
@@ -237,7 +309,7 @@ export function LibraryView({
         </div>
       )}
 
-      {/* Section Header with subtle sync action */}
+      {/* Section Header */}
       {entries.length > 0 && (
         <div className="flex items-center justify-between pt-0.5">
           <p className="text-xs font-medium text-slate-400">
@@ -266,12 +338,16 @@ export function LibraryView({
           <p className="font-display text-sm font-semibold text-white">
             {entries.length === 0
               ? 'Sua estante está vazia'
-              : 'Nenhuma obra encontrada neste filtro'}
+              : onlyBehind
+                ? 'Você está em dia com todos os animes!'
+                : 'Nenhuma obra encontrada neste filtro'}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {entries.length === 0
               ? 'Explore animes da temporada e mangás em Descobrir para começar.'
-              : 'Tente alterar o texto da busca, o status ou o filtro de favoritos.'}
+              : onlyBehind
+                ? 'Quando sair um episódio novo que você ainda não marcou, ele aparecerá aqui.'
+                : 'Tente alterar o status ou o filtro de favoritos.'}
           </p>
           {entries.length === 0 && (
             <button

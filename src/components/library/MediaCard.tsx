@@ -1,5 +1,5 @@
 import { ExternalLink, Minus, Plus, SlidersHorizontal, Star } from 'lucide-react';
-import { computeProgressPercent } from '../../domain/entryRules';
+import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import { getSafeHexColor, type LibraryLayout } from '../../domain/theme';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import type { LibraryEntry } from '../../types/library';
@@ -7,6 +7,7 @@ import {
   getMediaTotalUnits,
   resolveMediaTitle,
   type MediaMetadata,
+  type MediaReleaseStatus,
   type TitleLanguage,
 } from '../../types/media';
 
@@ -23,6 +24,14 @@ interface MediaCardProps {
   onInspect?: () => void;
 }
 
+const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
+  RELEASING: 'Em andamento',
+  FINISHED: 'Finalizado',
+  NOT_YET_RELEASED: 'Em breve',
+  CANCELLED: 'Cancelado',
+  HIATUS: 'Hiato',
+};
+
 export function MediaCard({
   entry,
   media,
@@ -37,6 +46,7 @@ export function MediaCard({
 }: MediaCardProps) {
   const totalUnits = getMediaTotalUnits(media);
   const percent = computeProgressPercent(entry.progress, totalUnits);
+  const behindCount = getBehindEpisodeCount(entry, media);
   const safeHref = getSafeExternalHref(entry.customUrl);
   const unitShort = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
   const isAtMax = totalUnits !== null && entry.progress >= totalUnits;
@@ -88,13 +98,22 @@ export function MediaCard({
             )}
           </div>
 
-          <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-400">
-            <span>{entry.type === 'ANIME' ? 'Anime' : 'Mangá'}</span>
-            <span>•</span>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
             <span className="font-semibold text-slate-200">
               {unitShort} {entry.progress}
               {totalUnits ? ` / ${totalUnits}` : ''}
             </span>
+            {media && (
+              <>
+                <span>•</span>
+                <span>{SHORT_RELEASE_LABEL[media.status]}</span>
+              </>
+            )}
+            {behindCount > 0 && (
+              <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
+              </span>
+            )}
           </div>
 
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -146,7 +165,7 @@ export function MediaCard({
 
   return (
     <article
-      className="group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-card)] shadow-lg shadow-black/25 transition duration-200 hover:-translate-y-0.5"
+      className="group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-card)] shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5"
       style={{
         borderColor: coverAccent
           ? `color-mix(in srgb, ${coverAccent} 28%, var(--border-subtle))`
@@ -178,11 +197,19 @@ export function MediaCard({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
 
-        {/* Type / Rating badge */}
-        <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1">
-          {!compact && (
-            <span className="rounded-lg bg-black/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-200 backdrop-blur-sm">
-              {entry.type === 'ANIME' ? 'Anime' : 'Mangá'}
+        {/* Top-left badges: Release status + Rating */}
+        <div className="on-cover pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1 pr-9">
+          {!compact && media && (
+            <span
+              className={`rounded-lg px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide backdrop-blur-sm ${
+                media.status === 'RELEASING'
+                  ? 'bg-emerald-500/85 text-white'
+                  : media.status === 'NOT_YET_RELEASED'
+                    ? 'bg-amber-500/85 text-white'
+                    : 'bg-black/75 text-white'
+              }`}
+            >
+              {SHORT_RELEASE_LABEL[media.status]}
             </span>
           )}
           {entry.rating && (
@@ -197,30 +224,24 @@ export function MediaCard({
           type="button"
           onClick={onToggleFavorite}
           aria-label={entry.isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-          className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-xl backdrop-blur-sm transition active:scale-90 ${
+          className={`on-cover absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-xl backdrop-blur-sm transition active:scale-90 ${
             entry.isFavorite
-              ? 'bg-amber-400/20 text-amber-400'
-              : 'bg-black/65 text-slate-300 hover:text-amber-300'
+              ? 'bg-amber-400/25 text-amber-400'
+              : 'bg-black/65 text-white hover:text-amber-300'
           }`}
         >
-          <Star className={`h-3.5 w-3.5 ${entry.isFavorite ? 'fill-amber-400' : ''}`} />
+          <Star className={`h-3.5 w-3.5 ${entry.isFavorite ? 'fill-amber-400 text-amber-400' : ''}`} />
         </button>
 
-        {/* Progress label overlaid at bottom */}
-        <div className="pointer-events-none absolute inset-x-2 bottom-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-white">
+        {/* Bottom overlay: Progress + Behind count */}
+        <div className="on-cover pointer-events-none absolute inset-x-2 bottom-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-white">
           <span>
             {unitShort} {entry.progress}
             {totalUnits ? `/${totalUnits}` : ''}
           </span>
-          {!compact && media?.status === 'RELEASING' && media.nextAiringEpisode && (
-            <span
-              className="rounded-md px-1.5 py-0.5 text-[9px] font-semibold backdrop-blur-sm"
-              style={{
-                backgroundColor: `color-mix(in srgb, ${activeAccent} 24%, rgba(0,0,0,0.65))`,
-                color: '#FFFFFF',
-              }}
-            >
-              Ep {media.nextAiringEpisode.episode}
+          {behindCount > 0 && (
+            <span className="rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
+              +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
             </span>
           )}
         </div>
@@ -262,7 +283,7 @@ export function MediaCard({
                   ? {
                       backgroundColor: `color-mix(in srgb, ${coverAccent} 22%, transparent)`,
                       borderColor: `color-mix(in srgb, ${coverAccent} 45%, transparent)`,
-                      color: '#FFFFFF',
+                      color: 'var(--text-primary)',
                     }
                   : {
                       backgroundColor: 'var(--accent)',

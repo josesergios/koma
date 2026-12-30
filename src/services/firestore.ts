@@ -156,3 +156,50 @@ export async function removePushSubscriptionDoc(userId: string, subId: string): 
   if (!db) return;
   await deleteDoc(doc(db, 'users', userId, 'pushSubscriptions', subId));
 }
+
+export interface CloudUserPreferences {
+  themeId: 'mono' | 'crimson' | 'amber' | 'midnight' | 'light';
+  dynamicColors: boolean;
+  libraryLayout: 'grid2' | 'grid3' | 'list';
+  titleLanguage: 'romaji' | 'english' | 'native';
+  sortBy: 'recent' | 'title' | 'progress' | 'score';
+}
+
+export function subscribeToUserPreferences(
+  userId: string,
+  onUpdate: (prefs: Partial<CloudUserPreferences>) => void
+): Unsubscribe {
+  const db = getFirebaseDb();
+  if (!db) return () => undefined;
+
+  return onSnapshot(
+    doc(db, 'users', userId),
+    (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as { preferences?: Partial<CloudUserPreferences> };
+      if (data.preferences && typeof data.preferences === 'object') {
+        onUpdate(data.preferences);
+      }
+    },
+    () => {
+      // Ignore transient listener errors for optional preferences
+    }
+  );
+}
+
+export async function saveUserPreferences(
+  userId: string,
+  preferences: CloudUserPreferences
+): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) return;
+  await setDoc(
+    doc(db, 'users', userId),
+    {
+      preferences,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+

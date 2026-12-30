@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BookMarked, Compass, LogIn, LogOut, Radio, Sliders } from 'lucide-react';
+import { BookMarked, CalendarClock, Compass, LogIn, LogOut, Sliders } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { ToastItem } from '../../hooks/useToast';
 
@@ -36,12 +36,12 @@ export function AppShell({
 }: AppShellProps) {
   return (
     <div className="min-h-dvh bg-[var(--bg-app)] text-[var(--text-primary)] flex flex-col transition-colors duration-200">
-      {/* Top Bar */}
+      {/* Minimalist Top Bar */}
       <header className="sticky top-0 z-30 border-b border-white/5 bg-[var(--bg-app)]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl font-display text-base font-extrabold shadow-lg"
+              className="flex h-9 w-9 items-center justify-center rounded-xl font-display text-base font-extrabold shadow-md"
               style={{
                 backgroundColor: 'var(--accent)',
                 color: 'var(--accent-contrast)',
@@ -49,14 +49,9 @@ export function AppShell({
             >
               K
             </div>
-            <div>
-              <h1 className="font-display text-lg font-extrabold tracking-tight text-white leading-none">
-                Koma<span style={{ color: 'var(--accent)' }}>.</span>
-              </h1>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {user ? 'Sincronizado na nuvem' : 'Modo local'}
-              </p>
-            </div>
+            <h1 className="font-display text-lg font-extrabold tracking-tight text-white leading-none">
+              Koma<span style={{ color: 'var(--accent)' }}>.</span>
+            </h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -71,32 +66,38 @@ export function AppShell({
             </button>
 
             {authLoading ? (
-              <div className="h-9 w-24 animate-pulse rounded-xl bg-[var(--bg-card)]" />
+              <div className="h-9 w-20 animate-pulse rounded-xl bg-[var(--bg-card)]" />
             ) : user ? (
               <div className="flex items-center gap-2">
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName ?? 'Usuário'}
-                    className="h-8 w-8 rounded-full border border-white/15 object-cover"
-                    referrerPolicy="no-referrer"
+                <div className="relative" title="Sincronizado na nuvem">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName ?? 'Usuário'}
+                      className="h-8 w-8 rounded-full border border-white/15 object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--accent) 20%, transparent)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      {(user.displayName ?? user.email ?? 'U')[0].toUpperCase()}
+                    </div>
+                  )}
+                  <span
+                    aria-label="Sincronizado na nuvem"
+                    className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-app)] bg-emerald-500"
                   />
-                ) : (
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold"
-                    style={{
-                      backgroundColor: 'color-mix(in srgb, var(--accent) 20%, transparent)',
-                      color: 'var(--accent)',
-                    }}
-                  >
-                    {(user.displayName ?? user.email ?? 'U')[0].toUpperCase()}
-                  </div>
-                )}
+                </div>
                 <button
                   type="button"
                   onClick={onSignOut}
                   title="Sair"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-card)] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Sair</span>
@@ -123,7 +124,7 @@ export function AppShell({
       {/* Main Content */}
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-28">{children}</main>
 
-      {/* Toast Stack (with optional Undo action) */}
+      {/* Toast Stack */}
       <div
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 bottom-20 z-50 mx-auto flex max-w-md flex-col gap-2 px-4"
@@ -133,9 +134,9 @@ export function AppShell({
             key={toast.id}
             className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md transition ${
               toast.tone === 'error'
-                ? 'border-rose-500/30 bg-rose-950/90 text-rose-100'
+                ? 'border-rose-500/30 bg-rose-950/90 text-rose-100 on-cover'
                 : toast.tone === 'success'
-                  ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-100'
+                  ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-100 on-cover'
                   : 'border-white/10 bg-[var(--bg-card)]/95 text-slate-100'
             }`}
           >
@@ -177,8 +178,8 @@ export function AppShell({
           <NavButton
             active={activeTab === 'radar'}
             onClick={() => onTabChange('radar')}
-            icon={<Radio className="h-5 w-5" />}
-            label="Radar"
+            icon={<CalendarClock className="h-5 w-5" />}
+            label="Agenda"
             badge={radarBadgeCount > 0 ? radarBadgeCount : undefined}
           />
           <NavButton

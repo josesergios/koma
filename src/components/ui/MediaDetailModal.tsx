@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
   ExternalLink,
+  Languages,
   Plus,
   SlidersHorizontal,
   Star,
   X,
 } from 'lucide-react';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
+import { getCachedSynopsisPt, translateSynopsisToPt } from '../../services/translate';
 import type { LibraryEntry } from '../../types/library';
 import type { MediaMetadata, MediaReleaseStatus } from '../../types/media';
 
@@ -39,6 +41,59 @@ export function MediaDetailModal({
 }: MediaDetailModalProps) {
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [translatedSynopsis, setTranslatedSynopsis] = useState<string | null>(() =>
+    getCachedSynopsisPt(media.id)
+  );
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translateFailed, setTranslateFailed] = useState(false);
+
+  useEffect(() => {
+    const original = media.description;
+    if (!original) return;
+
+    const cached = getCachedSynopsisPt(media.id);
+    if (cached) {
+      setTranslatedSynopsis(cached);
+      setTranslating(false);
+      setTranslateFailed(false);
+      return;
+    }
+
+    let active = true;
+    setTranslating(true);
+    setTranslateFailed(false);
+
+    translateSynopsisToPt(media.id, original)
+      .then((pt) => {
+        if (active) setTranslatedSynopsis(pt);
+      })
+      .catch(() => {
+        if (active) setTranslateFailed(true);
+      })
+      .finally(() => {
+        if (active) setTranslating(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [media.id, media.description]);
+
+  const handleRetryTranslate = async () => {
+    if (!media.description) return;
+    setTranslating(true);
+    setTranslateFailed(false);
+    try {
+      const pt = await translateSynopsisToPt(media.id, media.description);
+      setTranslatedSynopsis(pt);
+      setShowOriginal(false);
+    } catch {
+      setTranslateFailed(true);
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const safeAniListUrl = getSafeExternalHref(media.siteUrl);
   const safeCustomUrl = getSafeExternalHref(entry?.customUrl);
@@ -243,11 +298,45 @@ export function MediaDetailModal({
 
           {/* Synopsis */}
           <div className="mt-4">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Sinopse
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Sinopse{' '}
+                {translating && (
+                  <span className="ml-1 font-normal normal-case text-slate-500">
+                    (traduzindo...)
+                  </span>
+                )}
+              </h3>
+
+              {media.description && translatedSynopsis && (
+                <button
+                  type="button"
+                  onClick={() => setShowOriginal((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[var(--bg-app)] px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
+                >
+                  <Languages className="h-3 w-3" style={{ color: 'var(--accent)' }} />
+                  {showOriginal ? 'Ver em PT' : 'Ver original'}
+                </button>
+              )}
+
+              {media.description && !translatedSynopsis && translateFailed && !translating && (
+                <button
+                  type="button"
+                  onClick={() => void handleRetryTranslate()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[var(--bg-app)] px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
+                >
+                  <Languages className="h-3 w-3" style={{ color: 'var(--accent)' }} />
+                  Traduzir
+                </button>
+              )}
+            </div>
+
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-              {media.description || 'Sinopse indisponível no AniList para esta obra.'}
+              {!media.description
+                ? 'Sinopse indisponível no AniList para esta obra.'
+                : showOriginal || !translatedSynopsis
+                  ? media.description
+                  : translatedSynopsis}
             </p>
           </div>
         </div>

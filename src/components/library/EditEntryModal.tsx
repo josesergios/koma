@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Copy, Trash2, X } from 'lucide-react';
+import { Check, Copy, Minus, Plus, Star, Trash2, X } from 'lucide-react';
 import { sanitizeCustomUrl } from '../../domain/urlSanitizer';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
 import { getMediaTotalUnits, type MediaMetadata } from '../../types/media';
@@ -34,7 +34,7 @@ export function EditEntryModal({
   onDelete,
 }: EditEntryModalProps) {
   const [status, setStatus] = useState<EntryStatus>(entry.status);
-  const [progress, setProgress] = useState<string>(String(entry.progress));
+  const [progress, setProgress] = useState<number>(entry.progress);
   const [isFavorite, setIsFavorite] = useState<boolean>(entry.isFavorite);
   const [customUrl, setCustomUrl] = useState<string>(entry.customUrl ?? '');
   const [urlError, setUrlError] = useState<string | null>(null);
@@ -42,8 +42,25 @@ export function EditEntryModal({
   const [copied, setCopied] = useState(false);
 
   const totalUnits = getMediaTotalUnits(media);
-  const unitLabel = entry.type === 'ANIME' ? 'Episódios' : 'Capítulos';
+  const unitLabel = entry.type === 'ANIME' ? 'Episódio atual' : 'Capítulo atual';
   const displayTitle = media?.title ?? `Obra #${entry.anilistId}`;
+
+  const clampProgress = (val: number) => {
+    const safe = Math.max(0, Math.floor(val));
+    return totalUnits ? Math.min(safe, totalUnits) : safe;
+  };
+
+  const adjustProgress = (delta: number) => {
+    setProgress((prev) => {
+      const next = clampProgress(prev + delta);
+      if (totalUnits && next >= totalUnits) {
+        setStatus('COMPLETED');
+      } else if (status === 'PLANNING' && next > 0) {
+        setStatus('WATCHING');
+      }
+      return next;
+    });
+  };
 
   const handleCopy = async () => {
     try {
@@ -67,10 +84,9 @@ export function EditEntryModal({
     setUrlError(null);
     setSaving(true);
     try {
-      const parsedProgress = Math.max(0, Number.parseInt(progress, 10) || 0);
       await onSave({
         status,
-        progress: totalUnits ? Math.min(parsedProgress, totalUnits) : parsedProgress,
+        progress: clampProgress(progress),
         isFavorite,
         customUrl: sanitized.url,
       });
@@ -92,7 +108,7 @@ export function EditEntryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-entry-title"
@@ -103,17 +119,18 @@ export function EditEntryModal({
       <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
         {/* Optional AniList Banner Header */}
         {media?.bannerImage && (
-          <div className="relative h-24 w-full overflow-hidden bg-black/50">
+          <div className="relative h-20 w-full overflow-hidden bg-black/50">
             <img
               src={media.bannerImage}
               alt=""
               className="h-full w-full object-cover opacity-80"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-card)] via-[var(--bg-card)]/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-card)] via-[var(--bg-card)]/35 to-transparent" />
           </div>
         )}
 
         <div className="p-5">
+          {/* Header */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <span
@@ -156,45 +173,107 @@ export function EditEntryModal({
           </div>
 
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            {/* Properly aligned grid with full width for "Acompanhando" */}
-            <div className="grid grid-cols-[1.4fr_1fr] items-end gap-3">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-slate-300">Status</span>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as EntryStatus)}
-                  className="h-11 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-sm text-white outline-none focus:border-white/30"
-                >
-                  {STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
+            {/* Status 2x2 Tappable Chips (zero truncation on mobile) */}
+            <div>
+              <span className="text-xs font-medium text-slate-300">Status</span>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {STATUS_OPTIONS.map((opt) => {
+                  const selected = status === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setStatus(opt.value)}
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition active:scale-[0.98] ${
+                        selected
+                          ? ''
+                          : 'border-white/10 bg-[var(--bg-app)] text-slate-300 hover:border-white/20 hover:text-white'
+                      }`}
+                      style={
+                        selected
+                          ? {
+                              borderColor: 'color-mix(in srgb, var(--accent) 60%, transparent)',
+                              backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)',
+                              color: 'var(--accent)',
+                            }
+                          : undefined
+                      }
+                    >
                       {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="truncate text-xs font-medium text-slate-300">{unitLabel}</span>
-                <div className="relative flex items-center">
+            {/* Tactile Progress Stepper */}
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-300">{unitLabel}</span>
+                {totalUnits && (
+                  <span className="text-[11px] text-slate-400">Total: {totalUnits}</span>
+                )}
+              </div>
+
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => adjustProgress(-5)}
+                  disabled={progress <= 0}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-xs font-bold text-slate-300 transition hover:border-white/25 hover:text-white active:scale-95 disabled:opacity-35"
+                >
+                  -5
+                </button>
+                <button
+                  type="button"
+                  onClick={() => adjustProgress(-1)}
+                  disabled={progress <= 0}
+                  aria-label="Diminuir 1"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-200 transition hover:border-white/25 hover:text-white active:scale-95 disabled:opacity-35"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+
+                <div className="relative flex flex-1 items-center">
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={0}
                     max={totalUnits ?? undefined}
                     value={progress}
-                    onChange={(e) => setProgress(e.target.value)}
-                    className={`h-11 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-sm text-white outline-none focus:border-white/30 ${
-                      totalUnits ? 'pr-12' : ''
-                    }`}
+                    onChange={(e) => {
+                      const val = Number.parseInt(e.target.value, 10);
+                      setProgress(Number.isNaN(val) ? 0 : clampProgress(val));
+                    }}
+                    className="h-11 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-center text-base font-bold text-white outline-none focus:border-white/30"
                   />
-                  {totalUnits && (
-                    <span className="pointer-events-none absolute right-3 text-xs text-slate-500">
-                      / {totalUnits}
-                    </span>
-                  )}
                 </div>
-              </label>
+
+                <button
+                  type="button"
+                  onClick={() => adjustProgress(1)}
+                  disabled={totalUnits !== null && progress >= totalUnits}
+                  aria-label="Aumentar 1"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-bold transition hover:brightness-110 active:scale-95 disabled:opacity-35"
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    color: 'var(--accent-contrast)',
+                  }}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => adjustProgress(5)}
+                  disabled={totalUnits !== null && progress >= totalUnits}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-xs font-bold text-slate-300 transition hover:border-white/25 hover:text-white active:scale-95 disabled:opacity-35"
+                >
+                  +5
+                </button>
+              </div>
             </div>
 
+            {/* External Link */}
             <label className="block">
               <span className="text-xs font-medium text-slate-300">
                 Link direto externo (opcional)
@@ -212,18 +291,23 @@ export function EditEntryModal({
               {urlError && <p className="mt-1 text-xs text-rose-400">{urlError}</p>}
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={isFavorite}
-                onChange={(e) => setIsFavorite(e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-[var(--bg-app)]"
-                style={{ accentColor: 'var(--accent)' }}
-              />
-              <span className="text-sm text-slate-200">Marcar como favorito</span>
-            </label>
+            {/* Favorite Toggle Pill */}
+            <button
+              type="button"
+              onClick={() => setIsFavorite((v) => !v)}
+              aria-pressed={isFavorite}
+              className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                isFavorite
+                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
+                  : 'border-white/10 bg-[var(--bg-app)] text-slate-300 hover:border-white/20'
+              }`}
+            >
+              <Star className={`h-4 w-4 ${isFavorite ? 'fill-amber-400' : ''}`} />
+              <span>{isFavorite ? 'Nos seus favoritos' : 'Marcar como favorito'}</span>
+            </button>
 
-            <div className="flex items-center justify-between pt-2">
+            {/* Footer */}
+            <div className="flex items-center justify-between pt-1">
               <button
                 type="button"
                 onClick={handleDelete}

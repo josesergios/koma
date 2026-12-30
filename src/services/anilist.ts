@@ -17,6 +17,7 @@ const MEDIA_FIELDS_FRAGMENT = `
     large
     color
   }
+  bannerImage
   description(asHtml: false)
   episodes
   chapters
@@ -65,6 +66,7 @@ interface RawAniListMedia {
     large?: string | null;
     color?: string | null;
   } | null;
+  bannerImage?: string | null;
   description?: string | null;
   episodes?: number | null;
   chapters?: number | null;
@@ -113,6 +115,7 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
     nativeTitle: raw.title?.native ?? null,
     coverImage: raw.coverImage?.extraLarge || raw.coverImage?.large || '',
     coverColor: raw.coverImage?.color ?? null,
+    bannerImage: raw.bannerImage ?? null,
     description: stripHtmlTags(raw.description),
     episodes: raw.episodes ?? null,
     chapters: raw.chapters ?? null,

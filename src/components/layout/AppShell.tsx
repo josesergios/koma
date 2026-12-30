@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { BookMarked, Compass, LogIn, LogOut, Radio, Sparkles } from 'lucide-react';
+import { BookMarked, Compass, LogIn, LogOut, Radio } from 'lucide-react';
 import type { User } from 'firebase/auth';
+import type { ThemeId } from '../../domain/theme';
 import type { ToastItem } from '../../hooks/useToast';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 export type ActiveTab = 'library' | 'radar' | 'discover';
 
@@ -13,6 +15,10 @@ interface AppShellProps {
   firebaseConfigured: boolean;
   onSignIn: () => void;
   onSignOut: () => void;
+  themeId: ThemeId;
+  onSelectTheme: (id: ThemeId) => void;
+  dynamicColors: boolean;
+  onToggleDynamicColors: () => void;
   radarBadgeCount: number;
   toasts: ToastItem[];
   onDismissToast: (id: number) => void;
@@ -27,23 +33,33 @@ export function AppShell({
   firebaseConfigured,
   onSignIn,
   onSignOut,
+  themeId,
+  onSelectTheme,
+  dynamicColors,
+  onToggleDynamicColors,
   radarBadgeCount,
   toasts,
   onDismissToast,
   children,
 }: AppShellProps) {
   return (
-    <div className="min-h-dvh bg-[#0B0F19] text-slate-100 flex flex-col">
+    <div className="min-h-dvh bg-[var(--bg-app)] text-slate-100 flex flex-col transition-colors duration-200">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/5 bg-[#0B0F19]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/5 bg-[var(--bg-app)]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366F1] to-[#06B6D4] shadow-lg shadow-indigo-500/20">
-              <Sparkles className="h-5 w-5 text-white" />
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-xl font-display text-base font-extrabold shadow-lg"
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: 'var(--accent-contrast)',
+              }}
+            >
+              K
             </div>
             <div>
-              <h1 className="font-display text-lg font-bold tracking-tight text-white leading-none">
-                Koma
+              <h1 className="font-display text-lg font-extrabold tracking-tight text-white leading-none">
+                Koma<span style={{ color: 'var(--accent)' }}>.</span>
               </h1>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {user ? 'Sincronizado na nuvem' : 'Modo local'}
@@ -52,19 +68,32 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeSwitcher
+              themeId={themeId}
+              onSelectTheme={onSelectTheme}
+              dynamicColors={dynamicColors}
+              onToggleDynamicColors={onToggleDynamicColors}
+            />
+
             {authLoading ? (
-              <div className="h-9 w-24 animate-pulse rounded-xl bg-[#151C2C]" />
+              <div className="h-9 w-24 animate-pulse rounded-xl bg-[var(--bg-card)]" />
             ) : user ? (
               <div className="flex items-center gap-2">
                 {user.photoURL ? (
                   <img
                     src={user.photoURL}
                     alt={user.displayName ?? 'Usuário'}
-                    className="h-8 w-8 rounded-full border border-white/10 object-cover"
+                    className="h-8 w-8 rounded-full border border-white/15 object-cover"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/20 text-xs font-semibold text-indigo-300">
+                  <div
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--accent) 20%, transparent)',
+                      color: 'var(--accent)',
+                    }}
+                  >
                     {(user.displayName ?? user.email ?? 'U')[0].toUpperCase()}
                   </div>
                 )}
@@ -72,7 +101,7 @@ export function AppShell({
                   type="button"
                   onClick={onSignOut}
                   title="Sair"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#151C2C] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/20 hover:text-white"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Sair</span>
@@ -82,10 +111,14 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#6366F1] px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:bg-indigo-500 active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-md transition hover:brightness-110 active:scale-[0.98]"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--accent-contrast)',
+                }}
               >
                 <LogIn className="h-3.5 w-3.5" />
-                <span>{firebaseConfigured ? 'Entrar com Google' : 'Configurar Login'}</span>
+                <span>{firebaseConfigured ? 'Entrar' : 'Configurar'}</span>
               </button>
             )}
           </div>
@@ -110,7 +143,7 @@ export function AppShell({
                 ? 'border-rose-500/30 bg-rose-950/90 text-rose-100'
                 : toast.tone === 'success'
                   ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-100'
-                  : 'border-white/10 bg-[#151C2C]/95 text-slate-100'
+                  : 'border-white/10 bg-[var(--bg-card)]/95 text-slate-100'
             }`}
           >
             {toast.message}
@@ -121,7 +154,7 @@ export function AppShell({
       {/* Fixed Bottom Navigation */}
       <nav
         aria-label="Navegação principal"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0B0F19]/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[var(--bg-app)]/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mx-auto grid max-w-2xl grid-cols-3 px-2 py-2">
           <NavButton
@@ -163,13 +196,20 @@ function NavButton({ active, onClick, icon, label, badge }: NavButtonProps) {
       type="button"
       onClick={onClick}
       className={`relative flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-xs font-medium transition ${
-        active ? 'text-[#6366F1]' : 'text-slate-400 hover:text-slate-200'
+        active ? '' : 'text-slate-400 hover:text-slate-200'
       }`}
+      style={active ? { color: 'var(--accent)' } : undefined}
     >
       <span className="relative">
         {icon}
         {badge !== undefined && (
-          <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#06B6D4] px-1 text-[10px] font-bold text-[#0B0F19]">
+          <span
+            className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
+            style={{
+              backgroundColor: 'var(--accent)',
+              color: 'var(--accent-contrast)',
+            }}
+          >
             {badge > 99 ? '99+' : badge}
           </span>
         )}

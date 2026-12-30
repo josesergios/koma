@@ -1,13 +1,13 @@
 export function SkeletonCard() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/5 bg-[#151C2C]">
-      <div className="aspect-[2/3] w-full animate-pulse bg-slate-800/80" />
+    <div className="overflow-hidden rounded-2xl border border-white/5 bg-[var(--bg-card)]">
+      <div className="aspect-[2/3] w-full animate-pulse bg-white/5" />
       <div className="space-y-2.5 p-3">
-        <div className="h-3.5 w-4/5 animate-pulse rounded bg-slate-800" />
-        <div className="h-2 w-full animate-pulse rounded-full bg-slate-800" />
+        <div className="h-3.5 w-4/5 animate-pulse rounded bg-white/10" />
+        <div className="h-2 w-full animate-pulse rounded-full bg-white/10" />
         <div className="flex items-center justify-between pt-1">
-          <div className="h-7 w-14 animate-pulse rounded-lg bg-slate-800" />
-          <div className="h-7 w-14 animate-pulse rounded-lg bg-slate-800" />
+          <div className="h-7 w-14 animate-pulse rounded-lg bg-white/10" />
+          <div className="h-7 w-14 animate-pulse rounded-lg bg-white/10" />
         </div>
       </div>
     </div>

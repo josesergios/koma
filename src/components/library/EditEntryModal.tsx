@@ -71,119 +71,141 @@ export function EditEntryModal({ entry, media, onClose, onSave, onDelete }: Edit
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-entry-title"
     >
-      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#151C2C] p-5 shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#06B6D4]">
-              {entry.type === 'ANIME' ? 'Anime' : 'Mangá'}
-            </span>
-            <h2 id="edit-entry-title" className="font-display text-base font-bold text-white">
-              {media?.title ?? `Obra #${entry.anilistId}`}
-            </h2>
+      <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
+        {/* Optional AniList Banner Header */}
+        {media?.bannerImage && (
+          <div className="relative h-24 w-full overflow-hidden bg-black/50">
+            <img
+              src={media.bannerImage}
+              alt=""
+              className="h-full w-full object-cover opacity-80"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-card)] via-[var(--bg-card)]/30 to-transparent" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar"
-            className="rounded-xl p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-xs font-medium text-slate-300">Status</span>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as EntryStatus)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0B0F19] px-3 py-2.5 text-sm text-white outline-none focus:border-[#6366F1]"
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span
+                className="text-[11px] font-semibold uppercase tracking-wider"
+                style={{ color: 'var(--accent)' }}
               >
-                {STATUS_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                {entry.type === 'ANIME' ? 'Anime' : 'Mangá'}
+              </span>
+              <h2 id="edit-entry-title" className="font-display text-base font-bold text-white">
+                {media?.title ?? `Obra #${entry.anilistId}`}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar"
+              className="rounded-xl p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className="text-xs font-medium text-slate-300">Status</span>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as EntryStatus)}
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2.5 text-sm text-white outline-none focus:border-white/30"
+                >
+                  {STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="text-xs font-medium text-slate-300">
+                  {unitLabel} {totalUnits ? `(máx. ${totalUnits})` : ''}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={totalUnits ?? undefined}
+                  value={progress}
+                  onChange={(e) => setProgress(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2.5 text-sm text-white outline-none focus:border-white/30"
+                />
+              </label>
+            </div>
 
             <label className="block">
               <span className="text-xs font-medium text-slate-300">
-                {unitLabel} {totalUnits ? `(máx. ${totalUnits})` : ''}
+                Link direto externo (opcional)
               </span>
               <input
-                type="number"
-                min={0}
-                max={totalUnits ?? undefined}
-                value={progress}
-                onChange={(e) => setProgress(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0B0F19] px-3 py-2.5 text-sm text-white outline-none focus:border-[#6366F1]"
+                type="url"
+                placeholder="https://crunchyroll.com/..."
+                value={customUrl}
+                onChange={(e) => {
+                  setCustomUrl(e.target.value);
+                  if (urlError) setUrlError(null);
+                }}
+                className="mt-1.5 w-full rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-white/30"
               />
+              {urlError && <p className="mt-1 text-xs text-rose-400">{urlError}</p>}
             </label>
-          </div>
 
-          <label className="block">
-            <span className="text-xs font-medium text-slate-300">
-              Link direto externo (opcional)
-            </span>
-            <input
-              type="url"
-              placeholder="https://crunchyroll.com/..."
-              value={customUrl}
-              onChange={(e) => {
-                setCustomUrl(e.target.value);
-                if (urlError) setUrlError(null);
-              }}
-              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#0B0F19] px-3 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-[#6366F1]"
-            />
-            {urlError && <p className="mt-1 text-xs text-rose-400">{urlError}</p>}
-          </label>
+            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isFavorite}
+                onChange={(e) => setIsFavorite(e.target.checked)}
+                className="h-4 w-4 rounded border-white/20 bg-[var(--bg-app)]"
+                style={{ accentColor: 'var(--accent)' }}
+              />
+              <span className="text-sm text-slate-200">Marcar como favorito</span>
+            </label>
 
-          <label className="flex items-center gap-2.5 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={isFavorite}
-              onChange={(e) => setIsFavorite(e.target.checked)}
-              className="h-4 w-4 rounded border-white/20 bg-[#0B0F19] accent-[#6366F1]"
-            />
-            <span className="text-sm text-slate-200">Marcar como favorito</span>
-          </label>
-
-          <div className="flex items-center justify-between pt-2">
-            <button
-              type="button"
-              onClick={handleDelete}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
-            >
-              <Trash2 className="h-4 w-4" />
-              Remover
-            </button>
-
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between pt-2">
               <button
                 type="button"
-                onClick={onClose}
-                className="rounded-xl px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/5"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
+                onClick={handleDelete}
                 disabled={saving}
-                className="rounded-xl bg-[#6366F1] px-4 py-2 text-xs font-semibold text-white shadow-md shadow-indigo-500/25 transition hover:bg-indigo-500 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
               >
-                {saving ? 'Salvando...' : 'Salvar'}
+                <Trash2 className="h-4 w-4" />
+                Remover
               </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/5"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-xl px-4 py-2 text-xs font-semibold shadow-md transition hover:brightness-110 disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    color: 'var(--accent-contrast)',
+                  }}
+                >
+                  {saving ? 'Salvando...' : 'Salvar'}
+                </button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

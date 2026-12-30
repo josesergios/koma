@@ -20,6 +20,7 @@ export interface MediaMetadata {
   nativeTitle: string | null;
   coverImage: string;
   coverColor: string | null;
+  bannerImage: string | null;
   description: string | null;
   episodes: number | null;
   chapters: number | null;

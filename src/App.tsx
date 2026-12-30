@@ -8,6 +8,7 @@ import { useAuth } from './hooks/useAuth';
 import { useLibrary } from './hooks/useLibrary';
 import { useMediaMetadata } from './hooks/useMediaMetadata';
 import { usePushNotifications } from './hooks/usePushNotifications';
+import { useTheme } from './hooks/useTheme';
 import { useToast } from './hooks/useToast';
 import type { EnrichedLibraryEntry, EntryStatus, LibraryEntry } from './types/library';
 import type { MediaMetadata } from './types/media';
@@ -15,6 +16,7 @@ import type { MediaMetadata } from './types/media';
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('library');
   const { user, loading: authLoading, configured, signInWithGoogle, logout } = useAuth();
+  const { themeId, setThemeId, dynamicColors, toggleDynamicColors } = useTheme();
   const { toasts, pushToast, dismiss } = useToast();
 
   const {
@@ -133,6 +135,10 @@ export function App() {
       firebaseConfigured={configured}
       onSignIn={() => void handleSignIn()}
       onSignOut={() => void handleSignOut()}
+      themeId={themeId}
+      onSelectTheme={setThemeId}
+      dynamicColors={dynamicColors}
+      onToggleDynamicColors={toggleDynamicColors}
       radarBadgeCount={radarCount}
       toasts={toasts}
       onDismissToast={dismiss}
@@ -143,6 +149,7 @@ export function App() {
           mediaMap={mediaMap}
           loading={libraryLoading}
           metadataLoading={metadataLoading}
+          dynamicColors={dynamicColors}
           onRefreshMetadata={() => void refreshMetadata()}
           onIncrement={handleIncrement}
           onToggleFavorite={handleToggleFavorite}

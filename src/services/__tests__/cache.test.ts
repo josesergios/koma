@@ -9,6 +9,7 @@ const SAMPLE_MEDIA: MediaMetadata = {
   nativeTitle: 'ワンピース',
   coverImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx21.jpg',
   coverColor: '#e4a15d',
+  bannerImage: null,
   description: 'Aventura pirata.',
   episodes: null,
   chapters: null,
@@ -58,7 +59,7 @@ describe('media localStorage cache', () => {
   });
 
   it('recovers gracefully when localStorage contains corrupted JSON', () => {
-    localStorage.setItem('koma:media-cache:v1', '{invalid-json');
+    localStorage.setItem('koma:media-cache:v2', '{invalid-json');
 
     const { hits, missingIds } = getCachedMediaMap([21]);
     expect(hits.size).toBe(0);

@@ -1,7 +1,7 @@
 import type { MediaMetadata } from '../types/media';
 
 export const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
-const CACHE_STORAGE_KEY = 'koma:media-cache:v1';
+const CACHE_STORAGE_KEY = 'koma:media-cache:v2';
 
 interface CacheRecord {
   data: MediaMetadata;

@@ -22,13 +22,11 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
   const [rankingsLoading, setRankingsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Debounce search input (400ms)
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(searchInput.trim()), 400);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  // Fetch rankings when mediaType changes
   useEffect(() => {
     let active = true;
     setRankingsLoading(true);
@@ -56,7 +54,6 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
     };
   }, [mediaType]);
 
-  // Execute search when debouncedQuery or mediaType changes
   useEffect(() => {
     if (!debouncedQuery) {
       setSearchResults([]);
@@ -97,7 +94,7 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={`Buscar ${mediaType === 'ANIME' ? 'animes' : 'mangás'} no AniList...`}
-            className="w-full rounded-2xl border border-white/10 bg-[#151C2C] py-3 pr-10 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-[#6366F1]"
+            className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-3 pr-10 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-white/30"
           />
           {searchInput && (
             <button
@@ -111,21 +108,30 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
           )}
         </div>
 
-        <div className="inline-flex rounded-2xl border border-white/10 bg-[#151C2C] p-1">
-          {(['ANIME', 'MANGA'] as const).map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setMediaType(type)}
-              className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition ${
-                mediaType === type
-                  ? 'bg-[#6366F1] text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {type === 'ANIME' ? 'Animes' : 'Mangás'}
-            </button>
-          ))}
+        <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
+          {(['ANIME', 'MANGA'] as const).map((type) => {
+            const active = mediaType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setMediaType(type)}
+                className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition ${
+                  active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                }`}
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--accent-contrast)',
+                      }
+                    : undefined
+                }
+              >
+                {type === 'ANIME' ? 'Animes' : 'Mangás'}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -147,7 +153,7 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
           {searching ? (
             <SkeletonGrid count={6} />
           ) : searchResults.length === 0 ? (
-            <p className="rounded-2xl border border-white/5 bg-[#151C2C]/60 p-6 text-center text-xs text-slate-400">
+            <p className="rounded-2xl border border-white/5 bg-[var(--bg-card)]/60 p-6 text-center text-xs text-slate-400">
               Nenhuma obra encontrada. Tente outro título.
             </p>
           ) : (
@@ -162,7 +168,7 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
         <div className="space-y-6">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4 text-[#06B6D4]" />
+              <Flame className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               <h2 className="font-display text-sm font-bold text-white">Em Alta</h2>
             </div>
             {rankingsLoading ? (
@@ -178,7 +184,7 @@ export function DiscoverView({ libraryEntryIds, onQuickAdd }: DiscoverViewProps)
 
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#6366F1]" />
+              <TrendingUp className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               <h2 className="font-display text-sm font-bold text-white">Populares</h2>
             </div>
             {rankingsLoading ? (
@@ -212,9 +218,9 @@ function DiscoverGrid({ items, libraryEntryIds, onQuickAdd }: DiscoverGridProps)
         return (
           <article
             key={entryId}
-            className="flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-[#151C2C] shadow-lg shadow-black/20"
+            className="flex flex-col overflow-hidden rounded-2xl border border-white/5 bg-[var(--bg-card)] shadow-lg shadow-black/25"
           >
-            <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-900">
+            <div className="relative aspect-[2/3] w-full overflow-hidden bg-black/40">
               {media.coverImage && (
                 <img
                   src={media.coverImage}
@@ -224,7 +230,10 @@ function DiscoverGrid({ items, libraryEntryIds, onQuickAdd }: DiscoverGridProps)
                 />
               )}
               {media.averageScore && (
-                <span className="absolute top-2 right-2 rounded-lg bg-[#0B0F19]/85 px-2 py-0.5 text-[10px] font-bold text-[#06B6D4] backdrop-blur-sm">
+                <span
+                  className="absolute top-2 right-2 rounded-lg bg-black/80 px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm"
+                  style={{ color: 'var(--accent)' }}
+                >
                   {media.averageScore}%
                 </span>
               )}
@@ -253,8 +262,16 @@ function DiscoverGrid({ items, libraryEntryIds, onQuickAdd }: DiscoverGridProps)
                 className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition active:scale-[0.97] ${
                   alreadyAdded
                     ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 cursor-default'
-                    : 'bg-[#6366F1] text-white shadow-sm shadow-indigo-500/20 hover:bg-indigo-500'
+                    : 'shadow-sm hover:brightness-110'
                 }`}
+                style={
+                  !alreadyAdded
+                    ? {
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--accent-contrast)',
+                      }
+                    : undefined
+                }
               >
                 {alreadyAdded ? (
                   <>

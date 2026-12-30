@@ -1,4 +1,4 @@
-import { CalendarClock, ExternalLink, EyeOff, Minus, Plus, SlidersHorizontal, Star } from 'lucide-react';
+import { CalendarClock, ExternalLink, Minus, Plus, SlidersHorizontal, Star } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import { formatCardReleaseSchedule } from '../../domain/schedule';
 import { getSafeHexColor, type LibraryLayout } from '../../domain/theme';
@@ -84,11 +84,6 @@ export function MediaCard({
               loading="lazy"
               className={`h-full w-full object-cover ${shouldBlur ? 'blur-lg scale-110' : ''}`}
             />
-          )}
-          {shouldBlur && (
-            <span className="on-cover absolute inset-0 flex items-center justify-center bg-black/30 text-white">
-              <EyeOff className="h-4 w-4" />
-            </span>
           )}
         </button>
 
@@ -213,14 +208,6 @@ export function MediaCard({
             <div className="flex h-full w-full items-center justify-center bg-white/5 p-3 text-center text-xs text-slate-400">
               {displayTitle}
             </div>
-          )}
-          {shouldBlur && (
-            <span className="on-cover pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
-              <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
-                <EyeOff className="h-3 w-3" />
-                +18
-              </span>
-            </span>
           )}
         </button>
 

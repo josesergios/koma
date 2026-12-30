@@ -4,7 +4,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  EyeOff,
   Flame,
   Plus,
   Search,
@@ -482,15 +481,6 @@ function DiscoverGrid({
                   />
                 )}
               </button>
-
-              {shouldBlur && (
-                <span className="on-cover pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
-                    <EyeOff className="h-3 w-3" />
-                    +18
-                  </span>
-                </span>
-              )}
 
               {/* Top-left release status */}
               <span

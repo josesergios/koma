@@ -1,4 +1,5 @@
 export type ThemeId =
+  | 'mono'
   | 'crimson'
   | 'amber'
   | 'midnight'
@@ -22,6 +23,16 @@ export interface ThemeDefinition {
 }
 
 export const THEMES: ThemeDefinition[] = [
+  {
+    id: 'mono',
+    name: 'Grafite Minimal',
+    description: 'Escuro monocromático sem neon',
+    isLight: false,
+    bgApp: '#09090B',
+    bgCard: '#131316',
+    accent: '#E4E4E7',
+    swatch: '#D4D4D8',
+  },
   {
     id: 'crimson',
     name: 'Editorial Carmesim',

@@ -10,6 +10,26 @@
   "background_color": "#09090B",
   "theme_color": "#09090B",
   "lang": "pt-BR",
+  "shortcuts": [
+    {
+      "name": "Agenda",
+      "short_name": "Agenda",
+      "url": "./?tab=radar",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Estante",
+      "short_name": "Estante",
+      "url": "./?tab=library",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Notícias",
+      "short_name": "Notícias",
+      "url": "./?tab=news",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "./icons/icon-192.png",

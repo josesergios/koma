@@ -18,7 +18,6 @@ import { computeLibraryStats } from '../../domain/stats';
 import {
   THEMES,
   type LibraryLayout,
-  type LibrarySort,
   type ThemeId,
 } from '../../domain/theme';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
@@ -40,8 +39,6 @@ interface SettingsModalProps {
   onSelectLayout: (layout: LibraryLayout) => void;
   titleLanguage: TitleLanguage;
   onSelectTitleLanguage: (lang: TitleLanguage) => void;
-  sortBy: LibrarySort;
-  onSelectSortBy: (sort: LibrarySort) => void;
   entries: LibraryEntry[];
   enrichedEntries: EnrichedLibraryEntry[];
   metadataLoading: boolean;
@@ -69,8 +66,6 @@ export function SettingsModal({
   onSelectLayout,
   titleLanguage,
   onSelectTitleLanguage,
-  sortBy,
-  onSelectSortBy,
   entries,
   enrichedEntries,
   metadataLoading,
@@ -358,48 +353,6 @@ export function SettingsModal({
                         key={opt.id}
                         type="button"
                         onClick={() => onSelectTitleLanguage(opt.id)}
-                        className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                          active
-                            ? ''
-                            : 'border-white/10 bg-[var(--bg-app)] text-slate-300 hover:border-white/20'
-                        }`}
-                        style={
-                          active
-                            ? {
-                                borderColor: 'color-mix(in srgb, var(--accent) 60%, transparent)',
-                                backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
-                                color: 'var(--accent)',
-                              }
-                            : undefined
-                        }
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Sort Order */}
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Ordenação da Estante
-                </p>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      { id: 'recent', label: 'Recentes' },
-                      { id: 'title', label: 'Alfabética (A–Z)' },
-                      { id: 'progress', label: 'Maior progresso' },
-                      { id: 'score', label: 'Melhor nota' },
-                    ] as const
-                  ).map((opt) => {
-                    const active = sortBy === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => onSelectSortBy(opt.id)}
                         className={`rounded-xl border py-2 text-xs font-semibold transition ${
                           active
                             ? ''

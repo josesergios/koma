@@ -12,6 +12,8 @@ interface FeedSource {
   source: string;
   url: string;
   limit: number;
+  /** Keep only items mentioning anime/manga topics (general-interest feeds). */
+  animeOnly?: boolean;
 }
 
 const FEEDS: FeedSource[] = [
@@ -38,8 +40,16 @@ const FEEDS: FeedSource[] = [
     source: 'ANMTV',
     url: 'https://anmtv.com.br/feed/',
     limit: 12,
+    animeOnly: true,
   },
 ];
+
+const ANIME_KEYWORDS =
+  /anime|mang[aá]|otaku|crunchyroll|shonen|sh[oō]nen|seinen|isekai|ghibli|dublagem|temporada de|light novel|cosplay|one piece|naruto|dragon ball|jujutsu|demon slayer|kimetsu|attack on titan|shingeki|bleach|hunter x hunter|pok[eé]mon|studio (mappa|bones|ufotable|trigger|madhouse)/i;
+
+export function isAnimeRelated(text: string): boolean {
+  return ANIME_KEYWORDS.test(text);
+}
 
 const USER_AGENT = 'KomaPWA/1.0 (+https://josesergios.github.io/koma/)';
 
@@ -59,7 +69,10 @@ async function fetchFeed(feed: FeedSource): Promise<NewsArticle[]> {
       return [];
     }
     const xml = await res.text();
-    const parsed = parseRssItems(xml, feed.source, feed.sourceId, feed.limit);
+    const all = parseRssItems(xml, feed.source, feed.sourceId, feed.animeOnly ? 40 : feed.limit);
+    const parsed = feed.animeOnly
+      ? all.filter((item) => isAnimeRelated(`${item.title} ${item.summary}`)).slice(0, feed.limit)
+      : all;
     console.log(`[news] ${feed.source}: ${parsed.length} notícia(s)`);
     return parsed;
   } catch (err) {

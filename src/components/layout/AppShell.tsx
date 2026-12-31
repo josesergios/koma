@@ -26,6 +26,7 @@ interface AppShellProps {
   canInstallPwa?: boolean;
   onInstallPwa?: () => void;
   radarBadgeCount: number;
+  libraryBadgeCount?: number;
   toasts: ToastItem[];
   onDismissToast: (id: number) => void;
   children: ReactNode;
@@ -43,6 +44,7 @@ export function AppShell({
   canInstallPwa,
   onInstallPwa,
   radarBadgeCount,
+  libraryBadgeCount = 0,
   toasts,
   onDismissToast,
   children,
@@ -230,6 +232,7 @@ export function AppShell({
             onClick={() => onTabChange('library')}
             icon={<BookMarked className="h-5 w-5" />}
             label="Estante"
+            badge={libraryBadgeCount > 0 ? libraryBadgeCount : undefined}
           />
           <NavButton
             active={activeTab === 'radar'}

@@ -7,6 +7,7 @@ import { LibraryView } from './components/library/LibraryView';
 import { NewsView } from './components/news/NewsView';
 import { RadarView } from './components/radar/RadarView';
 import { MediaDetailModal } from './components/ui/MediaDetailModal';
+import { getBehindEpisodeCount } from './domain/entryRules';
 import { buildRadarReleases } from './domain/schedule';
 import { useAuth } from './hooks/useAuth';
 import { useLibrary } from './hooks/useLibrary';
@@ -30,8 +31,21 @@ import {
   type MediaReleaseStatus,
 } from './types/media';
 
+const VALID_TABS: ActiveTab[] = ['library', 'radar', 'discover', 'news'];
+
+/** PWA shortcuts open the app with `?tab=radar` etc. */
+function readInitialTab(): ActiveTab {
+  try {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab && (VALID_TABS as string[]).includes(tab)) return tab as ActiveTab;
+  } catch {
+    /* ignore */
+  }
+  return 'library';
+}
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('library');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(readInitialTab);
   const [libraryResetKey, setLibraryResetKey] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inspectedMedia, setInspectedMedia] = useState<MediaMetadata | null>(null);
@@ -107,7 +121,12 @@ export function App() {
   } = useLibrary(user?.uid ?? null);
 
   const entryIds = useMemo(() => entries.map((e) => e.anilistId), [entries]);
-  const { mediaMap, loading: metadataLoading, refresh: refreshMetadata } = useMediaMetadata(entryIds);
+  const {
+    mediaMap,
+    loading: metadataLoading,
+    error: metadataError,
+    refresh: refreshMetadata,
+  } = useMediaMetadata(entryIds);
 
   const enrichedEntries = useMemo<EnrichedLibraryEntry[]>(
     () => entries.map((entry) => ({ entry, media: mediaMap.get(entry.anilistId) ?? null })),
@@ -117,6 +136,20 @@ export function App() {
   const entryById = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
   const libraryEntryIdSet = useMemo(() => new Set(entries.map((e) => e.id)), [entries]);
   const radarCount = useMemo(() => buildRadarReleases(enrichedEntries).length, [enrichedEntries]);
+  const newEpisodesCount = useMemo(
+    () =>
+      enrichedEntries.filter(({ entry, media }) => getBehindEpisodeCount(entry, media) > 0).length,
+    [enrichedEntries]
+  );
+
+  useEffect(() => {
+    if (!metadataError) return;
+    pushToast('Não foi possível carregar dados do AniList.', 'error', {
+      label: 'Tentar de novo',
+      onClick: () => void refreshMetadata(),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metadataError]);
 
   const push = usePushNotifications(user?.uid ?? null);
   const pwaInstall = usePwaInstall();
@@ -414,6 +447,7 @@ export function App() {
       canInstallPwa={pwaInstall.canPromptInstall}
       onInstallPwa={() => void handleInstallPwa()}
       radarBadgeCount={radarCount}
+      libraryBadgeCount={newEpisodesCount}
       toasts={toasts}
       onDismissToast={dismiss}
     >
@@ -461,7 +495,17 @@ export function App() {
           }}
           onIncrementEntryId={(entryId) => {
             const entry = entryById.get(entryId);
-            if (entry) void handleIncrement(entry, mediaMap.get(entry.anilistId) ?? null);
+            if (!entry) return;
+            const media = mediaMap.get(entry.anilistId) ?? null;
+            const nextAiring = media?.nextAiringEpisode?.episode;
+            // Next unreleased episode is `nextAiring`; the last aired is nextAiring - 1.
+            if (nextAiring && entry.progress + 1 >= nextAiring) {
+              const ok = window.confirm(
+                `O episódio ${entry.progress + 1} ainda não foi ao ar. Marcar como assistido mesmo assim?`
+              );
+              if (!ok) return;
+            }
+            void handleIncrement(entry, media);
           }}
         />
       )}
@@ -494,8 +538,6 @@ export function App() {
           onSelectLayout={setLibraryLayout}
           titleLanguage={titleLanguage}
           onSelectTitleLanguage={setTitleLanguage}
-          sortBy={sortBy}
-          onSelectSortBy={setSortBy}
           entries={entries}
           enrichedEntries={enrichedEntries}
           metadataLoading={metadataLoading}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarClock,
   CalendarDays,
@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
+import { findNewsForMedia } from '../../domain/newsMatch';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { fetchLatestMangaChapter, getKnownLatestReleasedUnit } from '../../services/latestRelease';
@@ -31,6 +32,29 @@ import {
   type MediaReleaseStatus,
   type TitleLanguage,
 } from '../../types/media';
+
+interface NewsLite {
+  id: string;
+  title: string;
+  summary: string;
+  url: string;
+  source: string;
+  publishedAt: string;
+}
+
+let newsPromise: Promise<NewsLite[]> | null = null;
+function loadNewsOnce(): Promise<NewsLite[]> {
+  if (!newsPromise) {
+    newsPromise = fetch(`${import.meta.env.BASE_URL}news.json`)
+      .then((r) => (r.ok ? r.json() : { articles: [] }))
+      .then((d: { articles?: NewsLite[] }) => (Array.isArray(d.articles) ? d.articles : []))
+      .catch(() => {
+        newsPromise = null;
+        return [];
+      });
+  }
+  return newsPromise;
+}
 
 interface MediaDetailModalProps {
   media: MediaMetadata;
@@ -80,6 +104,20 @@ export function MediaDetailModal({
   showRecommendations = true,
 }: MediaDetailModalProps) {
   useModalBackHandler(true, onClose);
+  const [newsList, setNewsList] = useState<NewsLite[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void loadNewsOnce().then((list) => {
+      if (alive) setNewsList(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const relatedNews = useMemo(
+    () => findNewsForMedia(newsList, [media.romajiTitle, media.englishTitle, media.title]),
+    [newsList, media.romajiTitle, media.englishTitle, media.title]
+  );
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -560,6 +598,35 @@ export function MediaDetailModal({
                   : translatedSynopsis}
             </p>
           </div>
+
+          {relatedNews.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Notícias sobre esta obra
+              </h3>
+              <ul className="mt-2 space-y-1.5">
+                {relatedNews.map((n) => {
+                  const href = getSafeExternalHref(n.url);
+                  if (!href) return null;
+                  return (
+                    <li key={n.id}>
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 transition hover:border-white/25"
+                      >
+                        <p className="line-clamp-2 text-xs font-semibold text-slate-200">
+                          {n.title}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-slate-500">{n.source}</p>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           {/* Related Works (Sequels, Prequels, Manga Adaptation) */}
           {media.relations.length > 0 && (

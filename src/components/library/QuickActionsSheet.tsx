@@ -1,0 +1,133 @@
+import { CheckSquare, SlidersHorizontal, Star, Trash2, X } from 'lucide-react';
+import { useModalBackHandler } from '../../hooks/useModalBackHandler';
+import type { LibraryEntry } from '../../types/library';
+import {
+  getMediaTotalUnits,
+  resolveMediaTitle,
+  type MediaMetadata,
+  type TitleLanguage,
+} from '../../types/media';
+
+interface QuickActionsSheetProps {
+  entry: LibraryEntry;
+  media: MediaMetadata | null;
+  titleLanguage: TitleLanguage;
+  onClose: () => void;
+  onEdit: () => void;
+  onToggleFavorite: () => void;
+  onStartBulkSelect: () => void;
+  onRemove: () => void;
+}
+
+export function QuickActionsSheet({
+  entry,
+  media,
+  titleLanguage,
+  onClose,
+  onEdit,
+  onToggleFavorite,
+  onStartBulkSelect,
+  onRemove,
+}: QuickActionsSheetProps) {
+  useModalBackHandler(true, onClose);
+
+  const title = resolveMediaTitle(media, titleLanguage, `Obra #${entry.anilistId}`);
+  const total = getMediaTotalUnits(media);
+  const unit = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
+  const progressLabel =
+    entry.progress === 0
+      ? 'Ainda não iniciado'
+      : `${unit} ${entry.progress}${total ? ` / ${total}` : ''}`;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Ações rápidas para ${title}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] p-4 shadow-2xl">
+        {/* Mini Media Header */}
+        <div className="flex items-center gap-3 pb-3 border-b border-white/10">
+          <div className="h-12 w-9 shrink-0 overflow-hidden rounded-lg bg-black/40">
+            {media?.coverImage && (
+              <img src={media.coverImage} alt={title} className="h-full w-full object-cover" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-sm font-bold text-white">{title}</p>
+            <p className="text-[11px] text-slate-400">{progressLabel}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar menu"
+            className="rounded-xl p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Actions */}
+        <div className="mt-2 flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onEdit();
+            }}
+            className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-[0.99]"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-slate-400" />
+            <span>Editar progresso e status</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onToggleFavorite();
+            }}
+            className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-[0.99]"
+          >
+            <Star
+              className={`h-4 w-4 ${
+                entry.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-slate-400'
+              }`}
+            />
+            <span>{entry.isFavorite ? 'Remover dos favoritos' : 'Favoritar'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onStartBulkSelect();
+            }}
+            className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-[0.99]"
+          >
+            <CheckSquare className="h-4 w-4 text-slate-400" />
+            <span>Selecionar vários</span>
+          </button>
+
+          <div className="my-1 border-t border-white/10" />
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onRemove();
+            }}
+            className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold text-rose-400 transition hover:bg-rose-500/10 active:scale-[0.99]"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>Remover da estante</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -8,6 +8,7 @@ import {
   List,
   Palette,
   RefreshCw,
+  Smartphone,
   Sparkles,
   Upload,
   X,
@@ -45,6 +46,9 @@ interface SettingsModalProps {
   onRefreshMetadata: () => void;
   onImportEntries: (items: UpsertEntryInput[]) => Promise<void>;
   onNotify: (message: string, tone?: 'info' | 'success' | 'error') => void;
+  pwaInstalled?: boolean;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
 }
 
 type ModalSection = 'appearance' | 'stats';
@@ -69,10 +73,14 @@ export function SettingsModal({
   onRefreshMetadata,
   onImportEntries,
   onNotify,
+  pwaInstalled,
+  canInstallPwa,
+  onInstallPwa,
 }: SettingsModalProps) {
   useModalBackHandler(true, onClose);
   const [section, setSection] = useState<ModalSection>('appearance');
   const [importing, setImporting] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const stats = computeLibraryStats(enrichedEntries);
@@ -385,6 +393,50 @@ export function SettingsModal({
                   })}
                 </div>
               </div>
+
+              {/* Install PWA App */}
+              {!pwaInstalled && (
+                <div className="rounded-2xl border border-white/10 bg-[var(--bg-app)] p-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <Smartphone className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                      <div>
+                        <p className="text-xs font-semibold text-white">Instalar app no celular</p>
+                        <p className="text-[11px] text-slate-400">
+                          Abrir em tela cheia como aplicativo nativo
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (canInstallPwa && onInstallPwa) {
+                          onInstallPwa();
+                        } else {
+                          setShowInstallHelp((v) => !v);
+                        }
+                      }}
+                      className="shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 active:scale-95"
+                      style={{
+                        backgroundColor: 'var(--accent)',
+                        color: 'var(--accent-contrast)',
+                      }}
+                    >
+                      {canInstallPwa ? 'Instalar' : showInstallHelp ? 'Ocultar' : 'Como instalar'}
+                    </button>
+                  </div>
+                  {showInstallHelp && !canInstallPwa && (
+                    <p className="mt-2.5 border-t border-white/10 pt-2.5 text-[11px] leading-relaxed text-slate-300">
+                      <strong>Android (Chrome):</strong> toque no menu <strong>⋮</strong> no canto
+                      superior direito e escolha <strong>Instalar app</strong> ou{' '}
+                      <strong>Adicionar à tela inicial</strong> (não funciona em aba anônima).
+                      <br />
+                      <strong>iPhone (Safari):</strong> toque em <strong>Compartilhar</strong> e
+                      depois em <strong>Adicionar à Tela de Início</strong>.
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <>

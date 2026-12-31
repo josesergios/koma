@@ -1,4 +1,4 @@
-const CACHE_NAME = 'koma-shell-v4';
+const CACHE_NAME = 'koma-shell-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -34,6 +34,22 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Always fetch manifest.json network-first so PWA install checks never see stale cache
+  if (url.pathname.endsWith('/manifest.json')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
 
   // Network-first for HTML navigation, cache-first for static assets
   if (request.mode === 'navigate') {

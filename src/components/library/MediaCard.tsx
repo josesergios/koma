@@ -1,4 +1,13 @@
-import { CalendarClock, ExternalLink, Minus, Plus, SlidersHorizontal, Star } from 'lucide-react';
+import { useRef, type TouchEvent } from 'react';
+import {
+  CalendarClock,
+  Check,
+  ExternalLink,
+  Minus,
+  MoreHorizontal,
+  Plus,
+  Star,
+} from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import { formatCardReleaseSchedule } from '../../domain/schedule';
 import { getSafeHexColor, type LibraryLayout } from '../../domain/theme';
@@ -20,10 +29,14 @@ interface MediaCardProps {
   blurAdultCovers: boolean;
   layout: LibraryLayout;
   titleLanguage: TitleLanguage;
+  selectionMode?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
+  onLongPress?: () => void;
   onIncrement: () => void;
   onDecrement?: () => void;
   onToggleFavorite: () => void;
-  onEdit: () => void;
+  onOpenMenu: () => void;
   onInspect?: () => void;
 }
 
@@ -42,10 +55,14 @@ export function MediaCard({
   blurAdultCovers,
   layout,
   titleLanguage,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
+  onLongPress,
   onIncrement,
   onDecrement,
   onToggleFavorite,
-  onEdit,
+  onOpenMenu,
   onInspect,
 }: MediaCardProps) {
   const totalUnits = getMediaTotalUnits(media);
@@ -61,20 +78,94 @@ export function MediaCard({
   const coverAccent = dynamicColors ? getSafeHexColor(media?.coverColor) : null;
   const activeAccent = coverAccent ?? 'var(--accent)';
 
+  // Touch long-press detection to quickly enter multi-select mode
+  const pressTimerRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressedRef = useRef(false);
+
+  const clearLongPress = () => {
+    if (pressTimerRef.current !== null) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+  };
+
+  const handleTouchStart = (e: TouchEvent) => {
+    if (selectionMode || !onLongPress || e.touches.length !== 1) return;
+    longPressedRef.current = false;
+    touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    clearLongPress();
+    pressTimerRef.current = window.setTimeout(() => {
+      longPressedRef.current = true;
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate(12);
+      }
+      onLongPress();
+    }, 450);
+  };
+
+  const handleTouchMove = (e: TouchEvent) => {
+    if (!touchStartRef.current || e.touches.length !== 1) return;
+    const dx = Math.abs(e.touches[0].clientX - touchStartRef.current.x);
+    const dy = Math.abs(e.touches[0].clientY - touchStartRef.current.y);
+    if (dx > 10 || dy > 10) {
+      clearLongPress();
+    }
+  };
+
+  const handleTouchEnd = () => {
+    clearLongPress();
+  };
+
+  const handleCardClick = () => {
+    if (longPressedRef.current) {
+      longPressedRef.current = false;
+      return;
+    }
+    if (selectionMode) {
+      onToggleSelect?.();
+    }
+  };
+
+  const borderStyle = selected
+    ? 'var(--accent)'
+    : coverAccent
+      ? `color-mix(in srgb, ${coverAccent} 28%, var(--border-subtle))`
+      : 'var(--border-subtle)';
+
   if (layout === 'list') {
     return (
       <article
-        className="flex items-center gap-3 rounded-2xl border bg-[var(--bg-card)] p-2.5 shadow-sm transition"
-        style={{
-          borderColor: coverAccent
-            ? `color-mix(in srgb, ${coverAccent} 28%, var(--border-subtle))`
-            : 'var(--border-subtle)',
-        }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        onClick={selectionMode ? handleCardClick : undefined}
+        className={`flex items-center gap-3 rounded-2xl border bg-[var(--bg-card)] p-2.5 shadow-sm transition ${
+          selectionMode ? 'cursor-pointer select-none' : ''
+        } ${selected ? 'ring-1 ring-[var(--accent)]' : ''}`}
+        style={{ borderColor: borderStyle }}
       >
+        {selectionMode && (
+          <span
+            aria-hidden="true"
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
+              selected ? 'border-transparent' : 'border-white/30 bg-black/30'
+            }`}
+            style={
+              selected
+                ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
+                : undefined
+            }
+          >
+            {selected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+          </span>
+        )}
+
         <button
           type="button"
-          onClick={onInspect}
-          disabled={!media}
+          onClick={selectionMode ? undefined : onInspect}
+          disabled={!selectionMode && !media}
           className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-xl bg-black/40 text-left focus:outline-none"
         >
           {media?.coverImage && (
@@ -91,8 +182,8 @@ export function MediaCard({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={onInspect}
-              disabled={!media}
+              onClick={selectionMode ? undefined : onInspect}
+              disabled={!selectionMode && !media}
               className="truncate text-left font-display text-sm font-bold text-white hover:underline"
             >
               {displayTitle}
@@ -138,39 +229,42 @@ export function MediaCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {onDecrement && (
+        {!selectionMode && (
+          <div className="flex shrink-0 items-center gap-1">
+            {onDecrement && (
+              <button
+                type="button"
+                onClick={onDecrement}
+                disabled={entry.progress <= 0}
+                aria-label="Diminuir 1"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:text-white disabled:opacity-35"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={onDecrement}
-              disabled={entry.progress <= 0}
-              aria-label="Diminuir 1"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:text-white disabled:opacity-35"
+              onClick={onIncrement}
+              disabled={isAtMax}
+              className="flex h-8 items-center justify-center gap-0.5 rounded-xl px-2.5 text-xs font-bold transition hover:brightness-110 active:scale-95 disabled:opacity-35"
+              style={{
+                backgroundColor: activeAccent,
+                color: coverAccent ? '#FFFFFF' : 'var(--accent-contrast)',
+              }}
             >
-              <Minus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" />1
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onIncrement}
-            disabled={isAtMax}
-            className="flex h-8 items-center justify-center gap-0.5 rounded-xl px-2.5 text-xs font-bold transition hover:brightness-110 active:scale-95 disabled:opacity-35"
-            style={{
-              backgroundColor: activeAccent,
-              color: coverAccent ? '#FFFFFF' : 'var(--accent-contrast)',
-            }}
-          >
-            <Plus className="h-3.5 w-3.5" />1
-          </button>
-          <button
-            type="button"
-            onClick={onEdit}
-            aria-label="Editar"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:text-white"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-label="Mais ações"
+              title="Mais ações"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:text-white"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </article>
     );
   }
@@ -179,20 +273,25 @@ export function MediaCard({
 
   return (
     <article
-      className="group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-card)] shadow-lg shadow-black/20 transition duration-200 hover:-translate-y-0.5"
-      style={{
-        borderColor: coverAccent
-          ? `color-mix(in srgb, ${coverAccent} 28%, var(--border-subtle))`
-          : 'var(--border-subtle)',
-      }}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      onClick={selectionMode ? handleCardClick : undefined}
+      className={`group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-card)] shadow-lg shadow-black/20 transition duration-200 ${
+        selectionMode ? 'cursor-pointer select-none' : 'hover:-translate-y-0.5'
+      } ${selected ? 'ring-2 ring-[var(--accent)]' : ''}`}
+      style={{ borderColor: borderStyle }}
     >
       {/* Cover */}
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-black/40">
         <button
           type="button"
-          onClick={onInspect}
-          disabled={!media}
-          aria-label={`Ver detalhes de ${displayTitle}`}
+          onClick={selectionMode ? undefined : onInspect}
+          disabled={!selectionMode && !media}
+          aria-label={
+            selectionMode ? `Selecionar ${displayTitle}` : `Ver detalhes de ${displayTitle}`
+          }
           className="block h-full w-full text-left focus:outline-none disabled:cursor-default"
         >
           {media?.coverImage ? (
@@ -213,41 +312,62 @@ export function MediaCard({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
 
-        {/* Top-left badges: Release status + Rating */}
-        <div className="on-cover pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1 pr-9">
-          {!compact && media && (
+        {/* Top-left: Selection Checkbox OR Release status + Rating */}
+        {selectionMode ? (
+          <div className="pointer-events-none absolute top-2 left-2">
             <span
-              className={`rounded-lg px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide backdrop-blur-sm ${
-                media.status === 'RELEASING'
-                  ? 'bg-emerald-500/85 text-white'
-                  : media.status === 'NOT_YET_RELEASED'
-                    ? 'bg-amber-500/85 text-white'
-                    : 'bg-black/75 text-white'
+              className={`flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-md backdrop-blur-sm transition ${
+                selected ? 'border-transparent' : 'border-white/70 bg-black/50'
               }`}
+              style={
+                selected
+                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
+                  : undefined
+              }
             >
-              {SHORT_RELEASE_LABEL[media.status]}
+              {selected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
             </span>
-          )}
-          {entry.rating && (
-            <span className="rounded-lg bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-400 backdrop-blur-sm">
-              ★ {entry.rating}
-            </span>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="on-cover pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1 pr-9">
+            {!compact && media && (
+              <span
+                className={`rounded-lg px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide backdrop-blur-sm ${
+                  media.status === 'RELEASING'
+                    ? 'bg-emerald-500/85 text-white'
+                    : media.status === 'NOT_YET_RELEASED'
+                      ? 'bg-amber-500/85 text-white'
+                      : 'bg-black/75 text-white'
+                }`}
+              >
+                {SHORT_RELEASE_LABEL[media.status]}
+              </span>
+            )}
+            {entry.rating && (
+              <span className="rounded-lg bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-400 backdrop-blur-sm">
+                ★ {entry.rating}
+              </span>
+            )}
+          </div>
+        )}
 
-        {/* Favorite toggle */}
-        <button
-          type="button"
-          onClick={onToggleFavorite}
-          aria-label={entry.isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-          className={`on-cover absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-xl backdrop-blur-sm transition active:scale-90 ${
-            entry.isFavorite
-              ? 'bg-amber-400/25 text-amber-400'
-              : 'bg-black/65 text-white hover:text-amber-300'
-          }`}
-        >
-          <Star className={`h-3.5 w-3.5 ${entry.isFavorite ? 'fill-amber-400 text-amber-400' : ''}`} />
-        </button>
+        {/* Favorite toggle (hidden in selection mode) */}
+        {!selectionMode && (
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            aria-label={entry.isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+            className={`on-cover absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-xl backdrop-blur-sm transition active:scale-90 ${
+              entry.isFavorite
+                ? 'bg-amber-400/25 text-amber-400'
+                : 'bg-black/65 text-white hover:text-amber-300'
+            }`}
+          >
+            <Star
+              className={`h-3.5 w-3.5 ${entry.isFavorite ? 'fill-amber-400 text-amber-400' : ''}`}
+            />
+          </button>
+        )}
 
         {/* Bottom overlay: Progress + Behind count */}
         <div className="on-cover pointer-events-none absolute inset-x-2 bottom-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-white">
@@ -279,8 +399,8 @@ export function MediaCard({
         <div>
           <button
             type="button"
-            onClick={onInspect}
-            disabled={!media}
+            onClick={selectionMode ? undefined : onInspect}
+            disabled={!selectionMode && !media}
             className={`line-clamp-2 text-left font-semibold leading-snug text-slate-100 transition hover:text-white disabled:cursor-default ${
               compact ? 'text-[11px]' : 'text-xs'
             }`}
@@ -295,54 +415,56 @@ export function MediaCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onIncrement}
-            disabled={isAtMax}
-            className="flex flex-1 items-center justify-center gap-0.5 rounded-xl border py-1.5 text-xs font-bold transition hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/5 disabled:text-slate-500"
-            style={
-              !isAtMax
-                ? coverAccent
-                  ? {
-                      backgroundColor: `color-mix(in srgb, ${coverAccent} 22%, transparent)`,
-                      borderColor: `color-mix(in srgb, ${coverAccent} 45%, transparent)`,
-                      color: 'var(--text-primary)',
-                    }
-                  : {
-                      backgroundColor: 'var(--accent)',
-                      borderColor: 'transparent',
-                      color: 'var(--accent-contrast)',
-                    }
-                : undefined
-            }
-          >
-            <Plus className="h-3.5 w-3.5" />1
-          </button>
-
-          {!compact && safeHref && (
-            <a
-              href={safeHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Abrir link externo"
-              title="Abrir link salvo"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-200 transition hover:border-white/25 hover:text-white"
+        {!selectionMode && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onIncrement}
+              disabled={isAtMax}
+              className="flex flex-1 items-center justify-center gap-0.5 rounded-xl border py-1.5 text-xs font-bold transition hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/5 disabled:text-slate-500"
+              style={
+                !isAtMax
+                  ? coverAccent
+                    ? {
+                        backgroundColor: `color-mix(in srgb, ${coverAccent} 22%, transparent)`,
+                        borderColor: `color-mix(in srgb, ${coverAccent} 45%, transparent)`,
+                        color: 'var(--text-primary)',
+                      }
+                    : {
+                        backgroundColor: 'var(--accent)',
+                        borderColor: 'transparent',
+                        color: 'var(--accent-contrast)',
+                      }
+                  : undefined
+              }
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          )}
+              <Plus className="h-3.5 w-3.5" />1
+            </button>
 
-          <button
-            type="button"
-            onClick={onEdit}
-            aria-label="Editar obra"
-            title="Editar status, progresso ou nota"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-          </button>
-        </div>
+            {!compact && safeHref && (
+              <a
+                href={safeHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Abrir link externo"
+                title="Abrir link salvo"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-200 transition hover:border-white/25 hover:text-white"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-label="Mais ações"
+              title="Mais ações (editar, favoritar, remover)"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );

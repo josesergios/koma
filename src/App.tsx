@@ -210,11 +210,72 @@ export function App() {
   };
 
   const handleDeleteEntry = async (entryId: string) => {
+    const snapshot = entryById.get(entryId);
+    const title = snapshot
+      ? resolveMediaTitle(mediaMap.get(snapshot.anilistId), titleLanguage, 'Obra')
+      : 'Obra';
     try {
       await removeEntry(entryId);
-      pushToast('Obra removida da estante.', 'info');
+      if (snapshot) {
+        pushToast(`${title} removido da estante.`, 'info', {
+          label: 'Desfazer',
+          onClick: () => {
+            void saveEntry({
+              anilistId: snapshot.anilistId,
+              type: snapshot.type,
+              status: snapshot.status,
+              progress: snapshot.progress,
+              isFavorite: snapshot.isFavorite,
+              customUrl: snapshot.customUrl,
+              rating: snapshot.rating ?? null,
+              notes: snapshot.notes ?? null,
+              blurCover: Boolean(snapshot.blurCover),
+            });
+          },
+        });
+      } else {
+        pushToast('Obra removida da estante.', 'info');
+      }
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Erro ao remover obra.', 'error');
+    }
+  };
+
+  const handleDeleteMany = async (entryIds: string[]) => {
+    if (entryIds.length === 0) return;
+    const snapshots = entryIds
+      .map((id) => entryById.get(id))
+      .filter((e): e is LibraryEntry => Boolean(e));
+
+    try {
+      await Promise.all(entryIds.map((id) => removeEntry(id)));
+      const count = snapshots.length || entryIds.length;
+      pushToast(
+        count === 1 ? '1 obra removida da estante.' : `${count} obras removidas da estante.`,
+        'info',
+        snapshots.length > 0
+          ? {
+              label: 'Desfazer',
+              onClick: () => {
+                void importEntries(
+                  snapshots.map((s) => ({
+                    anilistId: s.anilistId,
+                    type: s.type,
+                    status: s.status,
+                    progress: s.progress,
+                    isFavorite: s.isFavorite,
+                    customUrl: s.customUrl,
+                    rating: s.rating ?? null,
+                    notes: s.notes ?? null,
+                    blurCover: Boolean(s.blurCover),
+                  }))
+                );
+              },
+            }
+          : undefined
+      );
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Erro ao remover obras.', 'error');
     }
   };
 
@@ -307,6 +368,7 @@ export function App() {
           onToggleFavorite={handleToggleFavorite}
           onUpdateEntry={handleUpdateEntry}
           onDeleteEntry={handleDeleteEntry}
+          onDeleteMany={handleDeleteMany}
           onGoDiscover={() => setActiveTab('discover')}
           onInspectMedia={(media) => setInspectedMedia(media)}
           onCopyTitle={handleCopyTitle}
@@ -361,6 +423,9 @@ export function App() {
           onRefreshMetadata={() => void refreshMetadata()}
           onImportEntries={importEntries}
           onNotify={pushToast}
+          pwaInstalled={pwaInstall.installed}
+          canInstallPwa={pwaInstall.canPromptInstall}
+          onInstallPwa={() => void handleInstallPwa()}
         />
       )}
 

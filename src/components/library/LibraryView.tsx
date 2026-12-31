@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CloudUpload, Compass, Search, Star, X } from 'lucide-react';
+import { CheckSquare, CloudUpload, Compass, Search, Star, Trash2, X } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import {
   DEFAULT_LIBRARY_FILTERS,
@@ -18,6 +18,7 @@ import {
 import { SkeletonGrid } from '../ui/SkeletonCard';
 import { EditEntryModal } from './EditEntryModal';
 import { MediaCard } from './MediaCard';
+import { QuickActionsSheet } from './QuickActionsSheet';
 
 interface LibraryViewProps {
   entries: LibraryEntry[];
@@ -47,6 +48,7 @@ interface LibraryViewProps {
     }
   ) => Promise<void>;
   onDeleteEntry: (entryId: string) => Promise<void>;
+  onDeleteMany: (entryIds: string[]) => Promise<void>;
   onGoDiscover: () => void;
   onInspectMedia: (media: MediaMetadata, entry: LibraryEntry) => void;
   onCopyTitle: (title: string) => void;
@@ -58,9 +60,12 @@ const TYPE_PILLS: Array<{ value: MediaType | 'ALL'; label: string }> = [
   { value: 'MANGA', label: 'Mangá' },
 ];
 
-const STATUS_PILLS: Array<{ value: EntryStatus | 'ALL' | 'BEHIND'; label: string }> = [
+type SpecialStatus = 'NONE' | 'BEHIND' | 'NOT_STARTED';
+
+const STATUS_PILLS: Array<{ value: EntryStatus | 'ALL' | 'BEHIND' | 'NOT_STARTED'; label: string }> = [
   { value: 'WATCHING', label: 'Acompanhando' },
   { value: 'BEHIND', label: 'Atrasados' },
+  { value: 'NOT_STARTED', label: 'Não iniciados' },
   { value: 'PLANNING', label: 'Na fila' },
   { value: 'PAUSED', label: 'Pausado' },
   { value: 'COMPLETED', label: 'Concluído' },
@@ -101,15 +106,20 @@ export function LibraryView({
   onToggleFavorite,
   onUpdateEntry,
   onDeleteEntry,
+  onDeleteMany,
   onGoDiscover,
   onInspectMedia,
   onCopyTitle,
 }: LibraryViewProps) {
   const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
-  const [onlyBehind, setOnlyBehind] = useState(false);
+  const [specialStatus, setSpecialStatus] = useState<SpecialStatus>('NONE');
   const [releaseFilter, setReleaseFilter] = useState<ReleaseFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
+  const [menuEntry, setMenuEntry] = useState<LibraryEntry | null>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [deletingBulk, setDeletingBulk] = useState(false);
   const [migrating, setMigrating] = useState(false);
 
   const behindTotalCount = useMemo(
@@ -118,12 +128,22 @@ export function LibraryView({
     [entries, mediaMap]
   );
 
+  const notStartedTotalCount = useMemo(
+    () => entries.filter((e) => e.progress === 0 && e.status !== 'COMPLETED').length,
+    [entries]
+  );
+
   const filtered = useMemo(() => {
-    const base = onlyBehind
-      ? filterLibraryEntries(entries, { ...filters, status: 'WATCHING' }).filter(
-          (entry) => getBehindEpisodeCount(entry, mediaMap.get(entry.anilistId)) > 0
-        )
-      : filterLibraryEntries(entries, filters);
+    const base =
+      specialStatus === 'BEHIND'
+        ? filterLibraryEntries(entries, { ...filters, status: 'WATCHING' }).filter(
+            (entry) => getBehindEpisodeCount(entry, mediaMap.get(entry.anilistId)) > 0
+          )
+        : specialStatus === 'NOT_STARTED'
+          ? filterLibraryEntries(entries, { ...filters, status: 'ALL' }).filter(
+              (entry) => entry.progress === 0 && entry.status !== 'COMPLETED'
+            )
+          : filterLibraryEntries(entries, filters);
 
     const byRelease =
       releaseFilter === 'ALL'
@@ -176,7 +196,7 @@ export function LibraryView({
       }
       return b.updatedAt - a.updatedAt;
     });
-  }, [entries, filters, onlyBehind, releaseFilter, searchQuery, mediaMap, sortBy, titleLanguage]);
+  }, [entries, filters, specialStatus, releaseFilter, searchQuery, mediaMap, sortBy, titleLanguage]);
 
   const gridClass =
     layout === 'list'
@@ -184,6 +204,48 @@ export function LibraryView({
       : layout === 'grid3'
         ? 'grid grid-cols-3 gap-2.5 sm:grid-cols-4'
         : 'grid grid-cols-2 gap-3.5 sm:grid-cols-3';
+
+  const enterSelectionMode = (initialId?: string) => {
+    setSelectionMode(true);
+    setSelectedIds(initialId ? new Set([initialId]) : new Set());
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const toggleSelectId = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const allVisibleSelected =
+    filtered.length > 0 && filtered.every((entry) => selectedIds.has(entry.id));
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filtered.map((e) => e.id)));
+    }
+  };
+
+  const handleBulkRemove = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setDeletingBulk(true);
+    try {
+      await onDeleteMany(ids);
+      exitSelectionMode();
+    } finally {
+      setDeletingBulk(false);
+    }
+  };
 
   const handleMigrate = async () => {
     setMigrating(true);
@@ -228,151 +290,207 @@ export function LibraryView({
         </div>
       )}
 
-      {/* Type + Favorites Row */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
-          {TYPE_PILLS.map((pill) => {
-            const active = filters.type === pill.value;
-            return (
-              <button
-                key={pill.value}
-                type="button"
-                onClick={() => setFilters((f) => ({ ...f, type: pill.value }))}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
-                }`}
-                style={
-                  active
-                    ? {
-                        backgroundColor: 'var(--accent)',
-                        color: 'var(--accent-contrast)',
-                      }
-                    : undefined
-                }
-              >
-                {pill.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setFilters((f) => ({ ...f, onlyFavorites: !f.onlyFavorites }))}
-          aria-pressed={filters.onlyFavorites}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-            filters.onlyFavorites
-              ? 'border-amber-400/40 bg-amber-400/15 text-amber-400'
-              : 'border-white/10 bg-[var(--bg-card)] text-slate-300 hover:border-white/20'
-          }`}
-        >
-          <Star className={`h-3.5 w-3.5 ${filters.onlyFavorites ? 'fill-amber-400' : ''}`} />
-          <span>Favoritos</span>
-        </button>
-      </div>
-
-      {/* Status + Behind Pills */}
-      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-        {STATUS_PILLS.map((pill) => {
-          const active = pill.value === 'BEHIND' ? onlyBehind : !onlyBehind && filters.status === pill.value;
-          return (
+      {/* Selection Mode Sticky Header OR Normal Filters */}
+      {selectionMode ? (
+        <div className="sticky top-[61px] z-20 flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[var(--bg-card)]/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md">
+          <div>
+            <p className="font-display text-sm font-bold text-white">
+              {selectedIds.size}{' '}
+              {selectedIds.size === 1 ? 'selecionado' : 'selecionados'}
+            </p>
+            <p className="text-[10px] text-slate-400">Estante • Organizar</p>
+          </div>
+          <div className="flex items-center gap-2">
             <button
-              key={pill.value}
               type="button"
-              onClick={() => {
-                if (pill.value === 'BEHIND') {
-                  setOnlyBehind(true);
-                } else {
-                  setOnlyBehind(false);
-                  setFilters((f) => ({ ...f, status: pill.value as EntryStatus | 'ALL' }));
-                }
-              }}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-                active ? '' : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-              }`}
-              style={
-                active
-                  ? {
-                      borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)',
-                      backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
-                      color: 'var(--accent)',
-                    }
-                  : undefined
-              }
+              onClick={toggleSelectAllVisible}
+              className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-white/25"
             >
-              <span>{pill.label}</span>
-              {pill.value === 'BEHIND' && behindTotalCount > 0 && (
-                <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 text-[10px] font-bold text-emerald-400">
-                  {behindTotalCount}
-                </span>
-              )}
+              {allVisibleSelected ? 'Limpar' : 'Todos'}
             </button>
-          );
-        })}
-      </div>
+            <button
+              type="button"
+              onClick={exitSelectionMode}
+              className="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:text-white"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Type + Favorites Row */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
+              {TYPE_PILLS.map((pill) => {
+                const active = filters.type === pill.value;
+                return (
+                  <button
+                    key={pill.value}
+                    type="button"
+                    onClick={() => setFilters((f) => ({ ...f, type: pill.value }))}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                      active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: 'var(--accent)',
+                            color: 'var(--accent-contrast)',
+                          }
+                        : undefined
+                    }
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* Quick Release Status Filter + Local Search */}
-      {entries.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { value: 'RELEASING', label: 'Em andamento' },
-              { value: 'FINISHED', label: 'Finalizados' },
-            ] as const
-          ).map((chip) => {
-            const active = releaseFilter === chip.value;
-            return (
-              <button
-                key={chip.value}
-                type="button"
-                onClick={() => setReleaseFilter((cur) => (cur === chip.value ? 'ALL' : chip.value))}
-                className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
-                  active
-                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
-                    : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, onlyFavorites: !f.onlyFavorites }))}
+              aria-pressed={filters.onlyFavorites}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                filters.onlyFavorites
+                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-400'
+                  : 'border-white/10 bg-[var(--bg-card)] text-slate-300 hover:border-white/20'
+              }`}
+            >
+              <Star className={`h-3.5 w-3.5 ${filters.onlyFavorites ? 'fill-amber-400' : ''}`} />
+              <span>Favoritos</span>
+            </button>
+          </div>
 
-          {entries.length > 6 && (
-            <div className="relative min-w-[180px] flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                inputMode="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar título, estúdio, gênero..."
-                className="w-full rounded-xl border border-white/10 bg-[var(--bg-card)] py-1.5 pr-8 pl-9 text-xs text-white placeholder-slate-400 outline-none focus:border-white/30"
-              />
-              {searchQuery && (
+          {/* Status + Behind + Not Started Pills */}
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+            {STATUS_PILLS.map((pill) => {
+              const active =
+                pill.value === 'BEHIND'
+                  ? specialStatus === 'BEHIND'
+                  : pill.value === 'NOT_STARTED'
+                    ? specialStatus === 'NOT_STARTED'
+                    : specialStatus === 'NONE' && filters.status === pill.value;
+              return (
+                <button
+                  key={pill.value}
+                  type="button"
+                  onClick={() => {
+                    if (pill.value === 'BEHIND' || pill.value === 'NOT_STARTED') {
+                      setSpecialStatus(pill.value);
+                    } else {
+                      setSpecialStatus('NONE');
+                      setFilters((f) => ({ ...f, status: pill.value as EntryStatus | 'ALL' }));
+                    }
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? ''
+                      : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                  }`}
+                  style={
+                    active
+                      ? {
+                          borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)',
+                          backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
+                          color: 'var(--accent)',
+                        }
+                      : undefined
+                  }
+                >
+                  <span>{pill.label}</span>
+                  {pill.value === 'BEHIND' && behindTotalCount > 0 && (
+                    <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.2 text-[10px] font-bold text-emerald-400">
+                      {behindTotalCount}
+                    </span>
+                  )}
+                  {pill.value === 'NOT_STARTED' && notStartedTotalCount > 0 && (
+                    <span className="rounded-full bg-white/10 px-1.5 py-0.2 text-[10px] font-bold text-slate-300">
+                      {notStartedTotalCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick Release Status Filter + Local Search */}
+          {entries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { value: 'RELEASING', label: 'Em andamento' },
+                  { value: 'FINISHED', label: 'Finalizados' },
+                ] as const
+              ).map((chip) => {
+                const active = releaseFilter === chip.value;
+                return (
+                  <button
+                    key={chip.value}
+                    type="button"
+                    onClick={() =>
+                      setReleaseFilter((cur) => (cur === chip.value ? 'ALL' : chip.value))
+                    }
+                    className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
+                      active
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                        : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+
+              {entries.length > 6 && (
+                <div className="relative min-w-[180px] flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    inputMode="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Buscar título, estúdio, gênero..."
+                    className="w-full rounded-xl border border-white/10 bg-[var(--bg-card)] py-1.5 pr-8 pl-9 text-xs text-white placeholder-slate-400 outline-none focus:border-white/30"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Limpar filtro"
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Section Header + Organize Trigger */}
+          {entries.length > 0 && (
+            <div className="flex items-center justify-between pt-0.5">
+              <p className="text-xs font-medium text-slate-400">
+                <span className="font-display font-bold text-slate-200">Sua Estante</span>{' '}
+                <span>
+                  ({filtered.length} {filtered.length === 1 ? 'obra' : 'obras'})
+                </span>
+              </p>
+
+              {filtered.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Limpar filtro"
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
+                  onClick={() => enterSelectionMode()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-white/25 hover:text-white"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <CheckSquare className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                  <span>Selecionar</span>
                 </button>
               )}
             </div>
           )}
-        </div>
-      )}
-
-      {/* Section Header */}
-      {entries.length > 0 && (
-        <div className="flex items-center justify-between pt-0.5">
-          <p className="text-xs font-medium text-slate-400">
-            <span className="font-display font-bold text-slate-200">Sua Estante</span>{' '}
-            <span>
-              ({filtered.length} {filtered.length === 1 ? 'obra' : 'obras'})
-            </span>
-          </p>
-        </div>
+        </>
       )}
 
       {/* Grid or States */}
@@ -383,16 +501,20 @@ export function LibraryView({
           <p className="font-display text-sm font-semibold text-white">
             {entries.length === 0
               ? 'Sua estante está vazia'
-              : onlyBehind
+              : specialStatus === 'BEHIND'
                 ? 'Você está em dia com todos os animes!'
-                : 'Nenhuma obra encontrada neste filtro'}
+                : specialStatus === 'NOT_STARTED'
+                  ? 'Nenhuma obra não iniciada'
+                  : 'Nenhuma obra encontrada neste filtro'}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {entries.length === 0
               ? 'Explore animes da temporada e mangás em Descobrir para começar.'
-              : onlyBehind
+              : specialStatus === 'BEHIND'
                 ? 'Quando sair um episódio novo que você ainda não marcou, ele aparecerá aqui.'
-                : 'Tente alterar o status ou o filtro de favoritos.'}
+                : specialStatus === 'NOT_STARTED'
+                  ? 'Obras com 0 episódios ou capítulos marcados aparecem aqui.'
+                  : 'Tente alterar o status ou o filtro de favoritos.'}
           </p>
           {entries.length === 0 && (
             <button
@@ -422,15 +544,60 @@ export function LibraryView({
                 blurAdultCovers={blurAdultCovers}
                 layout={layout}
                 titleLanguage={titleLanguage}
+                selectionMode={selectionMode}
+                selected={selectedIds.has(entry.id)}
+                onToggleSelect={() => toggleSelectId(entry.id)}
+                onLongPress={() => enterSelectionMode(entry.id)}
                 onIncrement={() => void onIncrement(entry, media)}
                 onDecrement={() => void onDecrement(entry, media)}
                 onToggleFavorite={() => void onToggleFavorite(entry)}
-                onEdit={() => setEditingEntry(entry)}
+                onOpenMenu={() => setMenuEntry(entry)}
                 onInspect={media ? () => onInspectMedia(media, entry) : undefined}
               />
             );
           })}
         </div>
+      )}
+
+      {/* Floating Bulk Action Bar */}
+      {selectionMode && (
+        <div className="fixed inset-x-0 bottom-20 z-40 mx-auto max-w-md px-4">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[var(--bg-card)]/95 p-2.5 shadow-2xl backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => void handleBulkRemove()}
+              disabled={selectedIds.size === 0 || deletingBulk}
+              className="on-cover inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white shadow-md transition hover:bg-rose-400 active:scale-95 disabled:opacity-40"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>
+                {deletingBulk ? 'Removendo...' : `Remover (${selectedIds.size})`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={exitSelectionMode}
+              className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white"
+            >
+              Concluir
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Option 1: Quick Actions Sheet */}
+      {menuEntry && (
+        <QuickActionsSheet
+          entry={menuEntry}
+          media={mediaMap.get(menuEntry.anilistId) ?? null}
+          titleLanguage={titleLanguage}
+          onClose={() => setMenuEntry(null)}
+          onEdit={() => setEditingEntry(menuEntry)}
+          onToggleFavorite={() => void onToggleFavorite(menuEntry)}
+          onStartBulkSelect={() => enterSelectionMode(menuEntry.id)}
+          onRemove={() => void onDeleteEntry(menuEntry.id)}
+        />
       )}
 
       {editingEntry && (

@@ -14,7 +14,7 @@
     "notify": "tsx scripts/notify/index.ts"
   },
   "dependencies": {
-    "firebase": "^11.4.0",
+    "firebase": "^13.5.1",
     "lucide-react": "^0.479.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

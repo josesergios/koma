@@ -11,6 +11,29 @@ export interface StoredPushSubscription {
   enabled: boolean;
 }
 
+const TRUSTED_PUSH_HOSTS = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'web.push.apple.com',
+]);
+
+/**
+ * Validates that a Web Push subscription endpoint belongs to a standard,
+ * trusted browser push service over HTTPS to prevent SSRF.
+ */
+export function isTrustedPushEndpoint(endpoint: string): boolean {
+  try {
+    const parsed = new URL(endpoint);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (TRUSTED_PUSH_HOSTS.has(host)) return true;
+    return /^[a-z0-9-]+\.notify\.windows\.com$/.test(host);
+  } catch {
+    return false;
+  }
+}
+
 export function configureWebPush(): void {
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
@@ -39,6 +62,10 @@ export async function sendPushToSubscriptions(
 
   for (const sub of subscriptions) {
     if (!sub.enabled) continue;
+    if (!isTrustedPushEndpoint(sub.endpoint)) {
+      console.warn(`[push] Ignorando endpoint não confiável em ${sub.id}`);
+      continue;
+    }
     try {
       await webpush.sendNotification(
         {

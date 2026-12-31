@@ -1,4 +1,4 @@
-const CACHE_NAME = 'koma-shell-v7';
+const CACHE_NAME = 'koma-shell-v8';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -110,7 +110,9 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || './';
+  const rawUrl = typeof event.notification.data?.url === 'string' ? event.notification.data.url : '';
+  const targetUrl =
+    rawUrl.startsWith('./') || rawUrl.startsWith('https://') ? rawUrl : './';
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {

@@ -1,5 +1,15 @@
 rules_version = '2';
 
+// Assumed Data Model:
+// - users/{userId}: notificationsEnabled (optional bool), preferences (optional map), updatedAt (timestamp == request.time)
+// - users/{userId}/entries/{entryId}: anilistId (int > 0, immutable), type ('ANIME'|'MANGA', immutable), status, progress (int >= 0), isFavorite (bool), optional customUrl/rating/notes/blurCover, updatedAt (timestamp == request.time)
+// - users/{userId}/pushSubscriptions/{subId}: endpoint (trusted Web Push HTTPS host <= 2048), keys ({p256dh, auth}), enabled (bool), updatedAt (timestamp == request.time)
+// - notificationLogs/{logId}: Admin SDK only (GitHub Actions deduplication)
+//
+// Access Matrix:
+// - users/{userId} & subcollections: read/create/update/delete by owner (request.auth.uid == userId) with strict schema & immutability checks
+// - notificationLogs & all other paths: denied for clients
+
 service cloud.firestore {
   match /databases/{database}/documents {
     function isSignedIn() {
@@ -8,6 +18,10 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
     function isValidOptionalCustomUrl(data) {
@@ -60,7 +74,7 @@ service cloud.firestore {
       return data.keys().hasOnly(['notificationsEnabled', 'preferences', 'updatedAt'])
         && (!('notificationsEnabled' in data) || data.notificationsEnabled is bool)
         && isValidOptionalPreferences(data)
-        && data.updatedAt is timestamp;
+        && data.updatedAt == request.time;
     }
 
     function isValidEntry(data) {
@@ -87,14 +101,18 @@ service cloud.firestore {
         && isValidOptionalRating(data)
         && isValidOptionalNotes(data)
         && isValidOptionalBlurCover(data)
-        && data.updatedAt is timestamp;
+        && data.updatedAt == request.time;
+    }
+
+    function isTrustedPushEndpoint(url) {
+      return url is string
+        && url.size() <= 2048
+        && url.matches('^https://(fcm[.]googleapis[.]com|android[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|web[.]push[.]apple[.]com|[a-z0-9-]+[.]notify[.]windows[.]com)/.+');
     }
 
     function isValidPushSubscription(data) {
       return data.keys().hasOnly(['endpoint', 'keys', 'enabled', 'updatedAt'])
-        && data.endpoint is string
-        && data.endpoint.size() <= 2048
-        && data.endpoint.matches('^https://.+')
+        && isTrustedPushEndpoint(data.endpoint)
         && data.keys is map
         && data.keys.keys().hasOnly(['p256dh', 'auth'])
         && data.keys.p256dh is string
@@ -104,7 +122,7 @@ service cloud.firestore {
         && data.keys.auth.size() > 0
         && data.keys.auth.size() <= 256
         && data.enabled is bool
-        && data.updatedAt is timestamp;
+        && data.updatedAt == request.time;
     }
 
     match /users/{userId} {
@@ -114,7 +132,10 @@ service cloud.firestore {
 
       match /entries/{entryId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidEntry(request.resource.data);
+        allow create: if isOwner(userId) && isValidEntry(request.resource.data);
+        allow update: if isOwner(userId)
+          && isValidEntry(request.resource.data)
+          && areImmutableFieldsUnchanged(['anilistId', 'type']);
         allow delete: if isOwner(userId);
       }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'koma-shell-v3';
+const CACHE_NAME = 'koma-shell-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -9,7 +9,12 @@ self.addEventListener('install', (event) => {
       )
       .catch(() => undefined)
   );
-  self.skipWaiting();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

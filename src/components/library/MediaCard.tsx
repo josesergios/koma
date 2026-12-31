@@ -52,7 +52,7 @@ export function MediaCard({
   const percent = computeProgressPercent(entry.progress, totalUnits);
   const behindCount = getBehindEpisodeCount(entry, media);
   const releaseSchedule = formatCardReleaseSchedule(media);
-  const shouldBlur = blurAdultCovers && isSensitiveMedia(media);
+  const shouldBlur = Boolean(entry.blurCover) || (blurAdultCovers && isSensitiveMedia(media));
   const safeHref = getSafeExternalHref(entry.customUrl);
   const unitShort = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
   const isAtMax = totalUnits !== null && entry.progress >= totalUnits;

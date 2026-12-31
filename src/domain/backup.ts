@@ -14,6 +14,7 @@ export interface KomaBackupPayload {
     customUrl: string | null;
     rating: number | null;
     notes: string | null;
+    blurCover?: boolean;
   }>;
 }
 
@@ -33,6 +34,7 @@ export function serializeBackup(entries: LibraryEntry[]): string {
       customUrl: e.customUrl ?? null,
       rating: e.rating ?? null,
       notes: e.notes ?? null,
+      blurCover: Boolean(e.blurCover),
     })),
   };
   return JSON.stringify(payload, null, 2);
@@ -88,6 +90,7 @@ export function parseBackupJson(raw: string): {
       customUrl: urlCheck.valid ? urlCheck.url : null,
       rating,
       notes,
+      blurCover: Boolean(obj.blurCover),
     });
   }
 

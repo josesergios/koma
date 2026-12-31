@@ -22,6 +22,7 @@ interface FirestoreEntryDoc {
   customUrl: string | null;
   rating?: number | null;
   notes?: string | null;
+  blurCover?: boolean;
   updatedAt?: Timestamp | null;
 }
 
@@ -34,6 +35,7 @@ export interface UpsertEntryInput {
   customUrl: string | null;
   rating?: number | null;
   notes?: string | null;
+  blurCover?: boolean;
 }
 
 export function subscribeToUserLibrary(
@@ -63,6 +65,7 @@ export function subscribeToUserLibrary(
           customUrl: data.customUrl ?? null,
           rating: typeof data.rating === 'number' ? data.rating : null,
           notes: typeof data.notes === 'string' ? data.notes : null,
+          blurCover: Boolean(data.blurCover),
           updatedAt: data.updatedAt?.toMillis() ?? Date.now(),
         };
       });
@@ -109,6 +112,7 @@ export async function upsertLibraryEntry(
     customUrl: sanitized.url,
     rating: cleanRating,
     notes: cleanNotes,
+    blurCover: Boolean(input.blurCover),
     updatedAt: serverTimestamp(),
   });
 }

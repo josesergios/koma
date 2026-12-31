@@ -88,6 +88,7 @@ export function useLibrary(userId: string | null) {
           ...input,
           rating: input.rating ?? null,
           notes: input.notes ?? null,
+          blurCover: Boolean(input.blurCover),
           updatedAt: Date.now(),
         };
         const exists = prev.some((e) => e.id === id);
@@ -128,6 +129,7 @@ export function useLibrary(userId: string | null) {
         customUrl: entry.customUrl,
         rating: entry.rating ?? null,
         notes: entry.notes ?? null,
+        blurCover: Boolean(entry.blurCover),
       });
       return result;
     },
@@ -145,6 +147,7 @@ export function useLibrary(userId: string | null) {
         customUrl: entry.customUrl,
         rating: entry.rating ?? null,
         notes: entry.notes ?? null,
+        blurCover: Boolean(entry.blurCover),
       });
     },
     [saveEntry]
@@ -161,6 +164,7 @@ export function useLibrary(userId: string | null) {
         customUrl: null,
         rating: null,
         notes: null,
+        blurCover: false,
       });
     },
     [saveEntry]
@@ -187,6 +191,7 @@ export function useLibrary(userId: string | null) {
         customUrl: local.customUrl,
         rating: local.rating ?? null,
         notes: local.notes ?? null,
+        blurCover: Boolean(local.blurCover),
       });
     }
     clearLocalEntries();

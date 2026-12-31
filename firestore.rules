@@ -28,6 +28,12 @@ service cloud.firestore {
         || (data.notes is string && data.notes.size() <= 500);
     }
 
+    function isValidOptionalBlurCover(data) {
+      return !('blurCover' in data)
+        || data.blurCover == null
+        || data.blurCover is bool;
+    }
+
     function isValidOptionalPreferences(data) {
       return !('preferences' in data)
         || (data.preferences is map
@@ -64,6 +70,7 @@ service cloud.firestore {
           'customUrl',
           'rating',
           'notes',
+          'blurCover',
           'updatedAt'
         ])
         && data.anilistId is int
@@ -76,6 +83,7 @@ service cloud.firestore {
         && isValidCustomUrl(data.customUrl)
         && isValidOptionalRating(data)
         && isValidOptionalNotes(data)
+        && isValidOptionalBlurCover(data)
         && data.updatedAt is timestamp;
     }
 

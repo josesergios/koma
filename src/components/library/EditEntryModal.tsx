@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Copy, Minus, Plus, Star, Trash2, X } from 'lucide-react';
+import { Check, Copy, EyeOff, Minus, Plus, Star, Trash2, X } from 'lucide-react';
 import { sanitizeCustomUrl } from '../../domain/urlSanitizer';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
 import {
@@ -22,6 +22,7 @@ interface EditEntryModalProps {
     customUrl: string | null;
     rating: number | null;
     notes: string | null;
+    blurCover: boolean;
   }) => Promise<void>;
   onDelete: () => Promise<void>;
 }
@@ -45,6 +46,7 @@ export function EditEntryModal({
   const [status, setStatus] = useState<EntryStatus>(entry.status);
   const [progress, setProgress] = useState<number>(entry.progress);
   const [isFavorite, setIsFavorite] = useState<boolean>(entry.isFavorite);
+  const [blurCover, setBlurCover] = useState<boolean>(Boolean(entry.blurCover));
   const [customUrl, setCustomUrl] = useState<string>(entry.customUrl ?? '');
   const [rating, setRating] = useState<number | null>(entry.rating ?? null);
   const [notes, setNotes] = useState<string>(entry.notes ?? '');
@@ -102,6 +104,7 @@ export function EditEntryModal({
         customUrl: sanitized.url,
         rating,
         notes: notes.trim() ? notes.trim().slice(0, 500) : null,
+        blurCover,
       });
       onClose();
     } finally {
@@ -362,20 +365,45 @@ export function EditEntryModal({
               {urlError && <p className="mt-1 text-xs text-rose-400">{urlError}</p>}
             </label>
 
-            {/* Favorite Toggle Pill */}
-            <button
-              type="button"
-              onClick={() => setIsFavorite((v) => !v)}
-              aria-pressed={isFavorite}
-              className={`flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
-                isFavorite
-                  ? 'border-amber-400/40 bg-amber-400/15 text-amber-300'
-                  : 'border-white/10 bg-[var(--bg-app)] text-slate-300 hover:border-white/20'
-              }`}
-            >
-              <Star className={`h-4 w-4 ${isFavorite ? 'fill-amber-400' : ''}`} />
-              <span>{isFavorite ? 'Nos seus favoritos' : 'Marcar como favorito'}</span>
-            </button>
+            {/* Favorite + Manual Blur Toggles */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setIsFavorite((v) => !v)}
+                aria-pressed={isFavorite}
+                className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                  isFavorite
+                    ? 'border-amber-400/40 bg-amber-400/15 text-amber-400'
+                    : 'border-white/10 bg-[var(--bg-app)] text-slate-300 hover:border-white/20'
+                }`}
+              >
+                <Star className={`h-3.5 w-3.5 ${isFavorite ? 'fill-amber-400' : ''}`} />
+                <span>{isFavorite ? 'Favorito' : 'Favoritar'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBlurCover((v) => !v)}
+                aria-pressed={blurCover}
+                className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                  blurCover
+                    ? ''
+                    : 'border-white/10 bg-[var(--bg-app)] text-slate-300 hover:border-white/20'
+                }`}
+                style={
+                  blurCover
+                    ? {
+                        borderColor: 'color-mix(in srgb, var(--accent) 60%, transparent)',
+                        backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
+                        color: 'var(--accent)',
+                      }
+                    : undefined
+                }
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                <span>{blurCover ? 'Capa borrada' : 'Borrar capa'}</span>
+              </button>
+            </div>
 
             {/* Footer */}
             <div className="flex items-center justify-between pt-1">

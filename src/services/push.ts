@@ -36,6 +36,45 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   return navigator.serviceWorker.register(swUrl, { scope: import.meta.env.BASE_URL });
 }
 
+export function watchServiceWorkerUpdate(onUpdateReady: (applyUpdate: () => void) => void): () => void {
+  if (!('serviceWorker' in navigator)) return () => undefined;
+
+  let refreshing = false;
+  const handleControllerChange = () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+
+  const notifyForWorker = (worker: ServiceWorker) => {
+    onUpdateReady(() => {
+      worker.postMessage({ type: 'SKIP_WAITING' });
+    });
+  };
+
+  void navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL).then((reg) => {
+    if (!reg) return;
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      notifyForWorker(reg.waiting);
+    }
+
+    reg.addEventListener('updatefound', () => {
+      const installing = reg.installing;
+      if (!installing) return;
+      installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+          notifyForWorker(installing);
+        }
+      });
+    });
+  });
+
+  return () => {
+    navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+  };
+}
+
 export async function getCurrentPushSubscription(): Promise<PushSubscription | null> {
   if (!isPushSupported()) return null;
   const reg = await navigator.serviceWorker.ready;

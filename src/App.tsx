@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DiscoverView } from './components/discover/DiscoverView';
 import { AppShell, type ActiveTab } from './components/layout/AppShell';
 import { SettingsModal } from './components/layout/SettingsModal';
@@ -14,6 +14,7 @@ import { usePushNotifications } from './hooks/usePushNotifications';
 import { useTheme } from './hooks/useTheme';
 import { useToast } from './hooks/useToast';
 import { fetchMediaByIds } from './services/anilist';
+import { watchServiceWorkerUpdate } from './services/push';
 import {
   makeEntryId,
   type EnrichedLibraryEntry,
@@ -49,6 +50,32 @@ export function App() {
     setSortBy,
   } = useTheme(user?.uid ?? null);
   const { toasts, pushToast, dismiss } = useToast();
+
+  // Notify user cleanly when a new PWA version is ready or when connection drops
+  useEffect(() => {
+    const stopWatchingSw = watchServiceWorkerUpdate((applyUpdate) => {
+      pushToast('Nova versão do Koma disponível.', 'info', {
+        label: 'Atualizar',
+        onClick: applyUpdate,
+      });
+    });
+
+    const handleOffline = () => {
+      pushToast('Você está offline. Exibindo dados em cache.', 'info');
+    };
+    const handleOnline = () => {
+      pushToast('Conexão restaurada!', 'success');
+    };
+
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      stopWatchingSw();
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [pushToast]);
 
   const {
     entries,
@@ -115,6 +142,7 @@ export function App() {
             customUrl: entry.customUrl,
             rating: entry.rating ?? null,
             notes: entry.notes ?? null,
+            blurCover: Boolean(entry.blurCover),
           });
         },
       });
@@ -157,6 +185,7 @@ export function App() {
       customUrl: string | null;
       rating: number | null;
       notes: string | null;
+      blurCover: boolean;
     }
   ) => {
     try {

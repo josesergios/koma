@@ -12,6 +12,7 @@ export interface LibraryEntry {
   customUrl: string | null;
   rating?: number | null; // Optional personal score 1..10
   notes?: string | null; // Optional short personal note (max 500 chars)
+  blurCover?: boolean; // Optional per-entry manual privacy blur
   updatedAt: number; // Epoch ms for UI sorting
 }
 

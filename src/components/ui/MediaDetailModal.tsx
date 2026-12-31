@@ -78,8 +78,8 @@ export function MediaDetailModal({
   const [translateFailed, setTranslateFailed] = useState(false);
 
   const displayTitle = resolveMediaTitle(media, titleLanguage);
-  const isSensitive = isSensitiveMedia(media);
-  const shouldBlur = blurAdultCovers && isSensitive && !revealed;
+  const isBlurredByPolicy = Boolean(entry?.blurCover) || (blurAdultCovers && isSensitiveMedia(media));
+  const shouldBlur = isBlurredByPolicy && !revealed;
 
   useEffect(() => {
     setRevealed(false);
@@ -238,7 +238,7 @@ export function MediaDetailModal({
                     }`}
                   />
                 )}
-                {blurAdultCovers && isSensitive && (
+                {isBlurredByPolicy && (
                   <button
                     type="button"
                     onClick={() => setRevealed((v) => !v)}

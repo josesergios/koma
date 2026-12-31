@@ -45,6 +45,7 @@ interface LibraryViewProps {
       customUrl: string | null;
       rating: number | null;
       notes: string | null;
+      blurCover: boolean;
     }
   ) => Promise<void>;
   onDeleteEntry: (entryId: string) => Promise<void>;

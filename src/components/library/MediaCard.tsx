@@ -141,9 +141,10 @@ export function MediaCard({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
+        onContextMenu={(e) => e.preventDefault()}
         onClick={selectionMode ? handleCardClick : undefined}
-        className={`flex items-center gap-3 rounded-2xl border bg-[var(--bg-card)] p-2.5 shadow-sm transition ${
-          selectionMode ? 'cursor-pointer select-none' : ''
+        className={`no-callout flex items-center gap-3 rounded-2xl border bg-[var(--bg-card)] p-2.5 shadow-sm transition ${
+          selectionMode ? 'cursor-pointer' : ''
         } ${selected ? 'ring-1 ring-[var(--accent)]' : ''}`}
         style={{ borderColor: borderStyle }}
       >
@@ -174,7 +175,8 @@ export function MediaCard({
               src={media.coverImage}
               alt={displayTitle}
               loading="lazy"
-              className={`h-full w-full object-cover ${shouldBlur ? 'blur-lg scale-110' : ''}`}
+              draggable={false}
+              className={`pointer-events-none h-full w-full object-cover ${shouldBlur ? 'blur-lg scale-110' : ''}`}
             />
           )}
         </button>
@@ -284,9 +286,10 @@ export function MediaCard({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
+      onContextMenu={(e) => e.preventDefault()}
       onClick={selectionMode ? handleCardClick : undefined}
-      className={`group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-card)] shadow-lg shadow-black/20 transition duration-200 ${
-        selectionMode ? 'cursor-pointer select-none' : 'hover:-translate-y-0.5'
+      className={`no-callout group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-card)] shadow-lg shadow-black/20 transition duration-200 ${
+        selectionMode ? 'cursor-pointer' : 'hover:-translate-y-0.5'
       } ${selected ? 'ring-2 ring-[var(--accent)]' : ''}`}
       style={{ borderColor: borderStyle }}
     >
@@ -306,7 +309,8 @@ export function MediaCard({
               src={media.coverImage}
               alt={displayTitle}
               loading="lazy"
-              className={`h-full w-full object-cover transition duration-300 ${
+              draggable={false}
+              className={`pointer-events-none h-full w-full object-cover transition duration-300 ${
                 shouldBlur ? 'blur-xl scale-110' : 'group-hover:scale-[1.03]'
               }`}
             />

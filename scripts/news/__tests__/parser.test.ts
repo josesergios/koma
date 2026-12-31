@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeHtmlEntities, parseRssItems } from '../parser';
+import { decodeHtmlEntities, extractOgImageFromHtml, parseRssItems } from '../parser';
 
 describe('news RSS parser', () => {
   it('parses RSS items, decodes HTML entities, extracts images, and skips unsafe URLs', () => {
@@ -35,5 +35,16 @@ describe('news RSS parser', () => {
 
   it('decodes named and numeric entities cleanly', () => {
     expect(decodeHtmlEntities('A &amp; B &#8211; &ldquo;Teste&rdquo;')).toBe('A & B – “Teste”');
+  });
+
+  it('extracts og:image and twitter:image safely from HTML', () => {
+    const ogHtml = `<head><meta property="og:image" content="https://cdn.site.com/cover.jpg?w=800&amp;q=80" /></head>`;
+    expect(extractOgImageFromHtml(ogHtml)).toBe('https://cdn.site.com/cover.jpg?w=800&q=80');
+
+    const reversedHtml = `<head><meta content="https://cdn.site.com/alt.png" name="twitter:image"></head>`;
+    expect(extractOgImageFromHtml(reversedHtml)).toBe('https://cdn.site.com/alt.png');
+
+    const unsafeHtml = `<head><meta property="og:image" content="javascript:alert(1)" /></head>`;
+    expect(extractOgImageFromHtml(unsafeHtml)).toBeNull();
   });
 });

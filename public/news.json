@@ -1,12 +1,32 @@
 {
-  "updatedAt": "2026-12-31T16:21:26.489Z",
+  "updatedAt": "2026-12-31T16:33:37.078Z",
   "articles": [
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Monogatari anuncia nova produção da franquia",
+      "summary": "Anúncio veio logo após a exibição do especial Wazamonogatari",
+      "url": "https://anmtv.com.br/monogatari-anuncia-nova-producao-da-franquia/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/monogatari-4-1-1.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-31T15:40:01.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Marvel desenvolve banco de dados para organizar continuidade do MCU",
+      "summary": "Ferramenta Canon Map pretende reunir informações sobre personagens e histórias para facilitar consultas dos roteiristas",
+      "url": "https://anmtv.com.br/marvel-desenvolve-banco-de-dados-para-organizar-continuidade-do-mcu/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/Marvel.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-31T15:21:13.000Z"
+    },
     {
       "id": "intoxianime_aHR0cHM6Ly93d3cuaW50",
       "title": "The Fragrant Flower – Mangá será finalizado em 2027",
       "summary": "... O post The Fragrant Flower – Mangá será finalizado em 2027 apareceu primeiro em IntoxiAnime .",
       "url": "https://www.intoxianime.com/2026/12/the-fragrant-flower-manga-sera-sera-finalizado-em-2027/",
-      "image": null,
+      "image": "https://www.intoxianime.com/wp-content/uploads/2026/12/kaoru.webp",
       "source": "IntoxiAnime",
       "sourceId": "intoxianime",
       "publishedAt": "2026-12-31T14:11:33.000Z"
@@ -16,10 +36,30 @@
       "title": "Monogatari Series – Continuação em anime tem anuncio de Novo Episódio",
       "summary": "... O post Monogatari Series – Continuação em anime tem anuncio de Novo Episódio apareceu primeiro em IntoxiAnime .",
       "url": "https://www.intoxianime.com/2026/12/monogatari-series-continuacao-em-anime-tem-anuncio-de-novo-episodio-2/",
-      "image": null,
+      "image": "https://www.intoxianime.com/wp-content/uploads/2026/12/Mayoi_Owari3.webp",
       "source": "IntoxiAnime",
       "sourceId": "intoxianime",
       "publishedAt": "2026-12-31T14:11:30.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Harry Potter e a Pedra Filosofal: produtor espera que série resgate os bons valores de sua história",
+      "summary": "Série é exibida todos os domingos na HBO e HBO Max",
+      "url": "https://anmtv.com.br/harry-potter-e-a-pedra-filosofal-produtor-espera-que-serie-resgate-os-bons-valores-de-sua-historia/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/03/harry-potter-4-1-1.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-31T13:04:14.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "PL do Streaming vira lei com vetos e mantém previsão de cotas para plataformas",
+      "summary": "Medida entrará em vigor um após a medida ser sancionada",
+      "url": "https://anmtv.com.br/pl-do-streaming-vira-lei-com-vetos-e-mantem-previsao-de-cotas-para-plataformas/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2023/02/streaming.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-31T00:12:28.000Z"
     },
     {
       "id": "jbox_aHR0cHM6Ly93d3cuamJv",
@@ -30,6 +70,86 @@
       "source": "JBox",
       "sourceId": "jbox",
       "publishedAt": "2026-12-30T22:42:45.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "PS Plus: jogos de janeiro são anunciados",
+      "summary": "Novos títulos chegam na próxima terça-feira (5)",
+      "url": "https://anmtv.com.br/ps-plus-jogos-de-janeiro-sao-anunciados/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/ghost-of-yotei-legends.webp?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T21:37:51.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Piratas do Caribe 6 ganha novas informações",
+      "summary": "Sequência ainda não possui previsão de lançamento",
+      "url": "https://anmtv.com.br/piratas-do-caribe-6-ganha-novas-informacoes/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/Piratas-do-Caribe-2-1-1.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T20:51:36.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Motoqueiro Fantasma: Connor Storrie está confirmado no elenco",
+      "summary": "Estreia acontecerá em julho de 2028 nos cinemas",
+      "url": "https://anmtv.com.br/motoqueiro-fantasma-connor-storrie-esta-confirmado-no-elenco/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/10/rivalidade-ardente-2-1-1.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T20:30:49.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Vingadores: Doutor Destino – filme ganhará formato exclusivo de exibição para telas 4DX",
+      "summary": "Filme segue em cartaz nos cinemas",
+      "url": "https://anmtv.com.br/vingadores-doutor-destino-filme-ganhara-formato-exclusivo-de-exibicao-para-telas-4dx/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/vingadores-.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T20:11:38.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Duna: Parte 3 segue com estreia confirmada na China, mesmo após polêmica",
+      "summary": "Figurinista havia admitido inspiração em Dalai Lama, personalidade mal vista pelo governo chinês",
+      "url": "https://anmtv.com.br/duna-parte-3-segue-com-estreia-confirmada-na-china-mesmo-apos-polemica/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/Duna-parte-3-2-1-1.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T16:55:24.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Vagabond: autor pretende se aposentar ao concluir mangá",
+      "summary": "Obra está em hiato desde 2015",
+      "url": "https://anmtv.com.br/vagabond-autor-pretende-se-aposentar-ao-concluir-manga/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/vagabond-2-1-1.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T16:15:10.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "A Casa do Dragão é a série mais pirateada em 2026",
+      "summary": "Fallout e VisionQuest também aparecem na lista",
+      "url": "https://anmtv.com.br/a-casa-do-dragao-e-a-serie-mais-pirateada-em-2026/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/08/A-casa-do-Dragao-7-1-1.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T15:17:27.000Z"
+    },
+    {
+      "id": "anmtv_aHR0cHM6Ly9hbm10di5j",
+      "title": "Square Enix lança jogo de terror investigativo imersivo",
+      "summary": "Jogo está disponível apenas em japonês",
+      "url": "https://anmtv.com.br/square-enix-lanca-jogo-de-terror-investigativo-imersivo/",
+      "image": "https://i0.wp.com/anmtv.com.br/wp-content/uploads/2026/12/paranorman_game.jpg?resize=600%2C300&ssl=1",
+      "source": "ANMTV",
+      "sourceId": "anmtv",
+      "publishedAt": "2026-12-30T14:33:14.000Z"
     },
     {
       "id": "jbox_aHR0cHM6Ly93d3cuamJv",
@@ -76,7 +196,7 @@
       "title": "Nia Liston – Anime sobre garotinha violenta ganha trailer com nova OP",
       "summary": "... O post Nia Liston – Anime sobre garotinha violenta ganha trailer com nova OP apareceu primeiro em IntoxiAnime .",
       "url": "https://www.intoxianime.com/2026/12/nia-liston-anime-sobre-garotinha-violenta-ganha-trailer-com-nova-op/",
-      "image": null,
+      "image": "https://www.intoxianime.com/wp-content/uploads/2026/12/nia.jpg",
       "source": "IntoxiAnime",
       "sourceId": "intoxianime",
       "publishedAt": "2026-12-29T12:52:27.000Z"
@@ -86,7 +206,7 @@
       "title": "Psyren – Final do Anime é Adiado para Março de 2027",
       "summary": "... O post Psyren – Final do Anime é Adiado para Março de 2027 apareceu primeiro em IntoxiAnime .",
       "url": "https://www.intoxianime.com/2026/12/psyren-final-do-anime-e-adiado-para-marco-de-2027/",
-      "image": null,
+      "image": "https://www.intoxianime.com/wp-content/uploads/2025/12/psyren.jpg",
       "source": "IntoxiAnime",
       "sourceId": "intoxianime",
       "publishedAt": "2026-12-29T12:52:23.000Z"
@@ -116,7 +236,7 @@
       "title": "Ruri Dragon – Comédia sobre Garota Dragão ganha trailer, staff e previsão de estreia",
       "summary": "... O post Ruri Dragon – Comédia sobre Garota Dragão ganha trailer, staff e previsão de estreia apareceu primeiro em IntoxiAnime .",
       "url": "https://www.intoxianime.com/2026/12/ruri-dragon-comedia-sobre-garota-dragao-ganha-trailer-staff-e-previsao-de-estreia/",
-      "image": null,
+      "image": "https://www.intoxianime.com/wp-content/uploads/2026/12/ruri.jpg",
       "source": "IntoxiAnime",
       "sourceId": "intoxianime",
       "publishedAt": "2026-12-28T11:47:29.000Z"
@@ -200,6 +320,46 @@
       "source": "JBox",
       "sourceId": "jbox",
       "publishedAt": "2026-12-24T17:15:25.000Z"
+    },
+    {
+      "id": "animeunited_aHR0cHM6Ly93d3cuYW5p",
+      "title": "Ultimate Exorcist Kiyoshi – Mangá de Shoichi Usui ganhará adaptação em anime para a TV",
+      "summary": "A TOHO animation confirmou que Ultimate Exorcist Kiyoshi, mangá de Shoichi Usui publicado na Weekly Shonen Jump, ganhará uma adaptação em anime para a televisão. O primeiro teaser ",
+      "url": "https://www.animeunited.com.br/sem-categoria/ultimate-exorcist-kiyoshi-manga-de-shoichi-usui-ganhara-adaptacao-em-anime-para-a-tv/",
+      "image": "https://www.animeunited.com.br/wp-content/uploads/2026/12/image-63.jpg",
+      "source": "Anime United",
+      "sourceId": "animeunited",
+      "publishedAt": "2026-12-16T01:06:42.000Z"
+    },
+    {
+      "id": "animeunited_aHR0cHM6Ly93d3cuYW5p",
+      "title": "BRADIO – Banda de funk rock anuncia pausa nas atividades para o fim de 2027",
+      "summary": "Grupo conhecido por temas de Death Parade e Reborn as a Vending Machine fará turnê nacional em 2027 antes de suspender as atividades. The post BRADIO – Banda de funk rock anuncia p",
+      "url": "https://www.animeunited.com.br/noticias/musica/bradio-banda-de-funk-rock-anuncia-pausa-nas-atividades-para-o-fim-de-2027/",
+      "image": "https://www.animeunited.com.br/wp-content/uploads/2026/12/image-50.jpg",
+      "source": "Anime United",
+      "sourceId": "animeunited",
+      "publishedAt": "2026-12-16T01:03:53.000Z"
+    },
+    {
+      "id": "animeunited_aHR0cHM6Ly93d3cuYW5p",
+      "title": "Digimon Crest Azul – Novo anime ganha título, elenco, equipe e estreia em 4 de abril",
+      "summary": "A franquia revelou Digimon Crest Azul com vídeo promocional, visual principal e ambientação inédita em uma escola de elite para tamers. The post Digimon Crest Azul – Novo anime gan",
+      "url": "https://www.animeunited.com.br/sem-categoria/digimon-crest-azul-novo-anime-ganha-titulo-elenco-equipe-e-estreia-em-4-de-abril/",
+      "image": "https://www.animeunited.com.br/wp-content/uploads/2026/12/image-56-1024x576.png",
+      "source": "Anime United",
+      "sourceId": "animeunited",
+      "publishedAt": "2026-12-16T01:02:28.000Z"
+    },
+    {
+      "id": "animeunited_aHR0cHM6Ly93d3cuYW5p",
+      "title": "Ragna the Bloodedge chega a Guilty Gear -Strive- e muda o cenário do jogo: o encontro histórico entre BlazBlue e Guilty Gear",
+      "summary": "Ragna the Bloodedge, protagonista de BlazBlue, chega a Guilty Gear -Strive- como o vigésimo personagem adicional do jogo. Lançado em 11 de dezembro, o lutador estreia acompanhado d",
+      "url": "https://www.animeunited.com.br/blog/ragna-the-bloodedge-chega-a-guilty-gear-strive-e-muda-o-cenario-do-jogo-o-encontro-historico-entre-blazblue-e-guilty-gear/",
+      "image": "https://www.animeunited.com.br/wp-content/uploads/2026/12/image-32-1024x576.png",
+      "source": "Anime United",
+      "sourceId": "animeunited",
+      "publishedAt": "2026-12-14T13:00:00.000Z"
     }
   ]
 }

@@ -9,7 +9,7 @@ export interface NewsArticleItem {
   url: string;
   image: string | null;
   source: string;
-  sourceId: 'intoxianime' | 'jbox' | 'ann';
+  sourceId: 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv' | 'ann';
   publishedAt: string;
 }
 
@@ -18,12 +18,14 @@ interface NewsFeedPayload {
   articles: NewsArticleItem[];
 }
 
-type SourceFilter = 'ALL' | 'intoxianime' | 'jbox' | 'ann';
+type SourceFilter = 'ALL' | 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv' | 'ann';
 
 const SOURCE_PILLS: Array<{ id: SourceFilter; label: string }> = [
   { id: 'ALL', label: 'Todas' },
   { id: 'intoxianime', label: 'IntoxiAnime' },
   { id: 'jbox', label: 'JBox' },
+  { id: 'animeunited', label: 'Anime United' },
+  { id: 'anmtv', label: 'ANMTV' },
   { id: 'ann', label: 'ANN' },
 ];
 

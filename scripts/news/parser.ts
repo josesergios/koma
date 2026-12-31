@@ -5,7 +5,7 @@ export interface NewsArticle {
   url: string;
   image: string | null;
   source: string;
-  sourceId: 'intoxianime' | 'jbox' | 'ann';
+  sourceId: 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv' | 'ann';
   publishedAt: string; // ISO 8601
 }
 
@@ -84,6 +84,25 @@ function extractImageFromItem(block: string): string | null {
   );
   const imgMatch = decodedBlock.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
   if (imgMatch && isSafeHttpUrl(imgMatch[1])) return imgMatch[1];
+
+  return null;
+}
+
+export function extractOgImageFromHtml(html: string): string | null {
+  const patterns = [
+    /<meta[^>]+(?:property|name)=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:image(?::secure_url)?["']/i,
+    /<meta[^>]+(?:property|name)=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']twitter:image["']/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) {
+      const candidate = decodeHtmlEntities(match[1]).trim();
+      if (isSafeHttpUrl(candidate)) return candidate;
+    }
+  }
 
   return null;
 }

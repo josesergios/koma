@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, CheckSquare, CloudUpload, Compass, Search, Star, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  CheckSquare,
+  CloudUpload,
+  Compass,
+  Search,
+  SlidersHorizontal,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import {
   DEFAULT_LIBRARY_FILTERS,
@@ -121,6 +131,7 @@ export function LibraryView({
   const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
   const [specialStatus, setSpecialStatus] = useState<SpecialStatus>('NONE');
   const [releaseFilter, setReleaseFilter] = useState<ReleaseFilter>('ALL');
+  const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
   const [menuEntry, setMenuEntry] = useState<LibraryEntry | null>(null);
@@ -134,6 +145,7 @@ export function LibraryView({
     setFilters(DEFAULT_LIBRARY_FILTERS);
     setSpecialStatus('NONE');
     setReleaseFilter('ALL');
+    setShowExtraFilters(false);
     setSearchQuery('');
     setSelectionMode(false);
     setSelectedIds(new Set());
@@ -384,7 +396,12 @@ export function LibraryView({
                   <button
                     key={pill.value}
                     type="button"
-                    onClick={() => setFilters((f) => ({ ...f, type: pill.value }))}
+                    onClick={() => {
+                      setFilters((f) => ({ ...f, type: pill.value }));
+                      if (pill.value === 'MANGA' && specialStatus === 'BEHIND') {
+                        setSpecialStatus('NONE');
+                      }
+                    }}
                     className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                       active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
                     }`}
@@ -420,7 +437,9 @@ export function LibraryView({
 
           {/* Status + Behind + Not Started + Upcoming Pills */}
           <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-            {STATUS_PILLS.map((pill) => {
+            {STATUS_PILLS.filter(
+              (pill) => !(filters.type === 'MANGA' && pill.value === 'BEHIND')
+            ).map((pill) => {
               const active =
                 pill.value === 'BEHIND' || pill.value === 'NOT_STARTED' || pill.value === 'UPCOMING'
                   ? specialStatus === pill.value
@@ -477,79 +496,103 @@ export function LibraryView({
             })}
           </div>
 
-          {/* Quick Release Status Filter + Local Search */}
-          {entries.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              {(
-                [
-                  { value: 'RELEASING', label: 'Em andamento' },
-                  { value: 'FINISHED', label: 'Finalizados' },
-                ] as const
-              ).map((chip) => {
-                const active = releaseFilter === chip.value;
-                return (
-                  <button
-                    key={chip.value}
-                    type="button"
-                    onClick={() =>
-                      setReleaseFilter((cur) => (cur === chip.value ? 'ALL' : chip.value))
-                    }
-                    className={`rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition ${
-                      active
-                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
-                        : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                );
-              })}
-
-              {entries.length > 6 && (
-                <div className="relative min-w-[180px] flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    inputMode="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar título, estúdio, gênero..."
-                    className="w-full rounded-xl border border-white/10 bg-[var(--bg-card)] py-1.5 pr-8 pl-9 text-xs text-white placeholder-slate-400 outline-none focus:border-white/30"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Limpar filtro"
-                      className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
+          {/* Local Search (only when > 6 works) */}
+          {entries.length > 6 && (
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                inputMode="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar título, estúdio, gênero..."
+                className="w-full rounded-xl border border-white/10 bg-[var(--bg-card)] py-2 pr-8 pl-9 text-xs text-white placeholder-slate-400 outline-none focus:border-white/30"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpar filtro"
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               )}
             </div>
           )}
 
-          {/* Section Header + Organize Trigger */}
+          {/* Section Header + Compact Filter & Organize Triggers */}
           {entries.length > 0 && (
-            <div className="flex items-center justify-between pt-0.5">
-              <p className="text-xs font-medium text-slate-400">
-                <span className="font-display font-bold text-slate-200">Sua Estante</span>{' '}
-                <span>
-                  ({filtered.length} {filtered.length === 1 ? 'obra' : 'obras'})
-                </span>
-              </p>
+            <div className="space-y-2 pt-0.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-slate-400">
+                  <span className="font-display font-bold text-slate-200">Sua Estante</span>{' '}
+                  <span>
+                    ({filtered.length} {filtered.length === 1 ? 'obra' : 'obras'})
+                  </span>
+                </p>
 
-              {filtered.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => enterSelectionMode()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-white/25 hover:text-white"
-                >
-                  <CheckSquare className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                  <span>Selecionar</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowExtraFilters((v) => !v)}
+                    aria-expanded={showExtraFilters}
+                    aria-label="Filtrar por lançamento"
+                    className={`relative inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      showExtraFilters || releaseFilter !== 'ALL'
+                        ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-400'
+                        : 'border-white/10 bg-[var(--bg-card)] text-slate-300 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <span>
+                      {releaseFilter === 'RELEASING'
+                        ? 'No ar'
+                        : releaseFilter === 'FINISHED'
+                          ? 'Finalizados'
+                          : 'Filtro'}
+                    </span>
+                  </button>
+
+                  {filtered.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => enterSelectionMode()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-white/25 hover:text-white"
+                    >
+                      <CheckSquare className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                      <span>Selecionar</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {showExtraFilters && (
+                <div className="flex items-center gap-2">
+                  {(
+                    [
+                      { value: 'ALL', label: 'Todos' },
+                      { value: 'RELEASING', label: 'Em andamento' },
+                      { value: 'FINISHED', label: 'Finalizados' },
+                    ] as const
+                  ).map((chip) => {
+                    const active = releaseFilter === chip.value;
+                    return (
+                      <button
+                        key={chip.value}
+                        type="button"
+                        onClick={() => setReleaseFilter(chip.value)}
+                        className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
+                          active
+                            ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                            : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
           )}

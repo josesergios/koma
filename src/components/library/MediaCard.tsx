@@ -48,6 +48,13 @@ const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
   HIATUS: 'Hiato',
 };
 
+function getReleaseBadgeLabel(media: MediaMetadata): string {
+  if (media.status === 'RELEASING' && media.type === 'MANGA') {
+    return 'Ativo';
+  }
+  return SHORT_RELEASE_LABEL[media.status];
+}
+
 export function MediaCard({
   entry,
   media,
@@ -219,7 +226,7 @@ export function MediaCard({
             ) : media ? (
               <>
                 <span>•</span>
-                <span>{SHORT_RELEASE_LABEL[media.status]}</span>
+                <span>{getReleaseBadgeLabel(media)}</span>
               </>
             ) : null}
             {launchDate && (
@@ -362,7 +369,7 @@ export function MediaCard({
                       : 'bg-black/75 text-white'
                 }`}
               >
-                <span className="uppercase">{SHORT_RELEASE_LABEL[media.status]}</span>
+                <span className="uppercase">{getReleaseBadgeLabel(media)}</span>
                 {launchDate && <span className="font-semibold opacity-90"> · {launchDate}</span>}
               </span>
             )}

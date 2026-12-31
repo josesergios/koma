@@ -1,5 +1,15 @@
-import { CheckCircle2, CheckSquare, SlidersHorizontal, Star, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import {
+  CheckCircle2,
+  CheckSquare,
+  ExternalLink,
+  SlidersHorizontal,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
+import { resolveStremioDeepLink } from '../../services/stremio';
 import type { LibraryEntry } from '../../types/library';
 import {
   getMediaTotalUnits,
@@ -32,6 +42,7 @@ export function QuickActionsSheet({
   onRemove,
 }: QuickActionsSheetProps) {
   useModalBackHandler(true, onClose);
+  const [openingStremio, setOpeningStremio] = useState(false);
 
   const title = resolveMediaTitle(media, titleLanguage, `Obra #${entry.anilistId}`);
   const total = getMediaTotalUnits(media);
@@ -40,6 +51,22 @@ export function QuickActionsSheet({
     entry.progress === 0
       ? 'Ainda não iniciado'
       : `${unit} ${entry.progress}${total ? ` / ${total}` : ''}`;
+
+  const handleOpenStremio = async () => {
+    setOpeningStremio(true);
+    try {
+      const deepLink = await resolveStremioDeepLink({
+        id: entry.anilistId,
+        title,
+        englishTitle: media?.englishTitle ?? null,
+        romajiTitle: media?.romajiTitle ?? null,
+      });
+      onClose();
+      window.location.href = deepLink;
+    } finally {
+      setOpeningStremio(false);
+    }
+  };
 
   return (
     <div
@@ -86,6 +113,18 @@ export function QuickActionsSheet({
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>Marcar como concluído</span>
+            </button>
+          )}
+
+          {entry.type === 'ANIME' && (
+            <button
+              type="button"
+              disabled={openingStremio}
+              onClick={() => void handleOpenStremio()}
+              className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold text-[#C4B5FD] transition hover:bg-[#7B5BF5]/15 active:scale-[0.99] disabled:opacity-60"
+            >
+              <ExternalLink className="h-4 w-4 shrink-0 text-[#A78BFA]" />
+              <span>{openingStremio ? 'Abrindo Stremio...' : 'Abrir no Stremio'}</span>
             </button>
           )}
 

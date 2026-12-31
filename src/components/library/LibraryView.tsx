@@ -41,6 +41,7 @@ interface LibraryViewProps {
   layout: LibraryLayout;
   titleLanguage: TitleLanguage;
   sortBy: LibrarySort;
+  onSelectSortBy: (sort: LibrarySort) => void;
   pendingLocalCount: number;
   resetSignal?: number;
   onMigrateLocal: () => Promise<void>;
@@ -115,6 +116,7 @@ export function LibraryView({
   layout,
   titleLanguage,
   sortBy,
+  onSelectSortBy,
   pendingLocalCount,
   resetSignal = 0,
   onMigrateLocal,
@@ -623,6 +625,36 @@ export function LibraryView({
                           key={chip.value}
                           type="button"
                           onClick={() => setReleaseFilter(chip.value)}
+                          className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
+                            active
+                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                              : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Ordenar
+                    </span>
+                    {(
+                      [
+                        { value: 'recent', label: 'Recentes' },
+                        { value: 'title', label: 'A–Z' },
+                        { value: 'progress', label: 'Progresso' },
+                        { value: 'score', label: 'Nota' },
+                      ] as const
+                    ).map((chip) => {
+                      const active = sortBy === chip.value;
+                      return (
+                        <button
+                          key={chip.value}
+                          type="button"
+                          onClick={() => onSelectSortBy(chip.value)}
                           className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
                             active
                               ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'

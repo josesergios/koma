@@ -13,7 +13,7 @@ export interface NewsArticleItem {
   url: string;
   image: string | null;
   source: string;
-  sourceId: 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv' | 'ann';
+  sourceId: 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv';
   publishedAt: string;
 }
 
@@ -22,7 +22,7 @@ interface NewsFeedPayload {
   articles: NewsArticleItem[];
 }
 
-type SourceFilter = 'ALL' | 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv' | 'ann';
+type SourceFilter = 'ALL' | 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv';
 
 const SOURCE_PILLS: Array<{ id: SourceFilter; label: string }> = [
   { id: 'ALL', label: 'Todas' },
@@ -30,7 +30,6 @@ const SOURCE_PILLS: Array<{ id: SourceFilter; label: string }> = [
   { id: 'jbox', label: 'JBox' },
   { id: 'animeunited', label: 'Anime United' },
   { id: 'anmtv', label: 'ANMTV' },
-  { id: 'ann', label: 'ANN' },
 ];
 
 const NEWS_CACHE_KEY = 'koma:news-cache:v1';

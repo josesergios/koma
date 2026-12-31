@@ -7,7 +7,7 @@ export interface NewsArticle {
   url: string;
   image: string | null;
   source: string;
-  sourceId: 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv' | 'ann';
+  sourceId: 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv';
   publishedAt: string; // ISO 8601
 }
 
@@ -127,7 +127,10 @@ export function parseRssItems(
 
     const rawDesc =
       extractTagContent(rawItem, 'description') || extractTagContent(rawItem, 'content:encoded');
-    const cleanSummary = stripHtml(rawDesc).slice(0, 180);
+    const cleanSummary = stripHtml(rawDesc)
+      .replace(/\s*O post .*? apareceu primeiro em .*$/i, '')
+      .trim()
+      .slice(0, 180);
 
     const rawDate =
       extractTagContent(rawItem, 'pubDate') || extractTagContent(rawItem, 'dc:date');

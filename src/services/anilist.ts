@@ -82,6 +82,22 @@ const MEDIA_FIELDS_FRAGMENT = `
       }
     }
   }
+  recommendations(sort: RATING_DESC, perPage: 10) {
+    nodes {
+      mediaRecommendation {
+        id
+        type
+        title {
+          userPreferred
+          romaji
+          english
+        }
+        coverImage {
+          large
+        }
+      }
+    }
+  }
 `;
 
 const BATCH_MEDIA_QUERY = `
@@ -182,6 +198,9 @@ interface RawAniListMedia {
     timeUntilAiring: number;
     episode: number;
   } | null;
+  recommendations?: {
+    nodes?: Array<{ mediaRecommendation?: RawRecommendationMedia | null } | null>;
+  } | null;
   relations?: {
     edges?: Array<{
       relationType?: string | null;
@@ -200,6 +219,17 @@ interface RawAniListMedia {
     }>;
   } | null;
 }
+
+type RawRecommendationMedia = {
+  id: number;
+  type: MediaType | string;
+  title?: {
+    userPreferred?: string | null;
+    romaji?: string | null;
+    english?: string | null;
+  } | null;
+  coverImage?: { large?: string | null } | null;
+};
 
 interface AniListGraphQLResponse<T> {
   data?: T;
@@ -263,6 +293,28 @@ function mapRelations(raw: RawAniListMedia['relations']): MediaRelationItem[] {
       coverImage: node.coverImage?.large || '',
     });
     if (items.length >= 8) break;
+  }
+  return items;
+}
+
+function mapRecommendations(raw: RawAniListMedia['recommendations']): MediaRelationItem[] {
+  const items: MediaRelationItem[] = [];
+  for (const n of raw?.nodes ?? []) {
+    const node = n?.mediaRecommendation;
+    if (!node) continue;
+    if (node.type !== 'ANIME' && node.type !== 'MANGA') continue;
+    items.push({
+      relationType: 'RECOMMENDED',
+      id: node.id,
+      type: node.type,
+      title:
+        node.title?.userPreferred ||
+        node.title?.romaji ||
+        node.title?.english ||
+        `Obra #${node.id}`,
+      coverImage: node.coverImage?.large || '',
+    });
+    if (items.length >= 10) break;
   }
   return items;
 }
@@ -356,10 +408,11 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
         }
       : null,
     relations: mapRelations(raw.relations),
+    recommendations: mapRecommendations(raw.recommendations),
   };
 }
 
-const LIST_CACHE_KEY = 'koma:list-cache:v3';
+const LIST_CACHE_KEY = 'koma:list-cache:v4';
 const LIST_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const memoryListCache = new Map<string, { items: MediaMetadata[]; cachedAt: number }>();
 

@@ -73,6 +73,7 @@ export interface MediaMetadata {
   } | null;
   nextAiringEpisode: NextAiringEpisode | null;
   relations: MediaRelationItem[];
+  recommendations?: MediaRelationItem[];
 }
 
 const SENSITIVE_GENRES = new Set(['ecchi', 'hentai']);

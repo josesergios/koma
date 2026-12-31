@@ -62,7 +62,7 @@ const DISCOVER_GENRES: Array<{ value: string; label: string }> = [
 
 const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
   RELEASING: 'No ar',
-  FINISHED: 'Finalizado',
+  FINISHED: 'Fim',
   NOT_YET_RELEASED: 'Em breve',
   CANCELLED: 'Cancelado',
   HIATUS: 'Hiato',

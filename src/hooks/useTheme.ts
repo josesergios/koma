@@ -14,6 +14,8 @@ import {
 import type { TitleLanguage } from '../types/media';
 
 const PREFS_KEY = 'koma:prefs:v1';
+// Device-local only (not synced to Firestore, whose rules whitelist preference keys).
+const RECS_KEY = 'koma:show-recommendations:v1';
 
 const DEFAULT_PREFS: CloudUserPreferences = {
   themeId: DEFAULT_THEME_ID,
@@ -54,6 +56,13 @@ function readLocalPrefs(): CloudUserPreferences {
 }
 
 export function useTheme(userId: string | null = null) {
+  const [showRecommendations, setShowRecommendations] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(RECS_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
   const [prefs, setPrefs] = useState<CloudUserPreferences>(readLocalPrefs);
 
   // Apply theme to DOM & persist locally
@@ -107,6 +116,17 @@ export function useTheme(userId: string | null = null) {
     () => updatePrefs((p) => ({ ...p, blurAdultCovers: !p.blurAdultCovers })),
     [updatePrefs]
   );
+  const toggleShowRecommendations = useCallback(() => {
+    setShowRecommendations((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(RECS_KEY, next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
   const setLibraryLayout = useCallback(
     (libraryLayout: LibraryLayout) => updatePrefs((p) => ({ ...p, libraryLayout })),
     [updatePrefs]
@@ -125,6 +145,8 @@ export function useTheme(userId: string | null = null) {
     theme: getThemeById(prefs.themeId),
     dynamicColors: prefs.dynamicColors,
     blurAdultCovers: prefs.blurAdultCovers,
+    showRecommendations,
+    toggleShowRecommendations,
     libraryLayout: prefs.libraryLayout,
     titleLanguage: prefs.titleLanguage,
     sortBy: prefs.sortBy,

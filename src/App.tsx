@@ -54,6 +54,8 @@ export function App() {
     dynamicColors,
     toggleDynamicColors,
     blurAdultCovers,
+    showRecommendations,
+    toggleShowRecommendations,
     toggleBlurAdultCovers,
     libraryLayout,
     setLibraryLayout,
@@ -425,6 +427,7 @@ export function App() {
           layout={libraryLayout}
           titleLanguage={titleLanguage}
           sortBy={sortBy}
+          onSelectSortBy={setSortBy}
           pendingLocalCount={pendingLocalCount}
           resetSignal={libraryResetKey}
           onMigrateLocal={handleMigrateLocal}
@@ -456,6 +459,10 @@ export function App() {
             const media = entry ? mediaMap.get(entry.anilistId) : null;
             if (media) setInspectedMedia(media);
           }}
+          onIncrementEntryId={(entryId) => {
+            const entry = entryById.get(entryId);
+            if (entry) void handleIncrement(entry, mediaMap.get(entry.anilistId) ?? null);
+          }}
         />
       )}
 
@@ -481,6 +488,8 @@ export function App() {
           onToggleDynamicColors={toggleDynamicColors}
           blurAdultCovers={blurAdultCovers}
           onToggleBlurAdultCovers={toggleBlurAdultCovers}
+          showRecommendations={showRecommendations}
+          onToggleShowRecommendations={toggleShowRecommendations}
           libraryLayout={libraryLayout}
           onSelectLayout={setLibraryLayout}
           titleLanguage={titleLanguage}
@@ -511,6 +520,7 @@ export function App() {
           onQuickAdd={handleQuickAdd}
           onQuickRemove={handleDeleteEntry}
           onOpenEdit={(entry) => setQuickEditEntry(entry)}
+          showRecommendations={showRecommendations}
           onSelectRelation={(rel) => void handleSelectRelation(rel)}
         />
       )}

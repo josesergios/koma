@@ -60,3 +60,11 @@ describe('news RSS parser', () => {
     expect(items[0].id).not.toBe(items[1].id);
   });
 });
+
+describe('IntoxiAnime boilerplate', () => {
+  it('strips "O post ... apareceu primeiro em" from summaries', () => {
+    const xml = `<rss><channel><item><title>T</title><link>https://example.com/a</link><pubDate>Mon, 01 Jan 2026 10:00:00 GMT</pubDate><description><![CDATA[<p>Resumo bom.</p><p>O post T apareceu primeiro em IntoxiAnime .</p>]]></description></item></channel></rss>`;
+    const items = parseRssItems(xml, 'IntoxiAnime', 'intoxianime', 5);
+    expect(items[0]?.summary).toBe('Resumo bom.');
+  });
+});

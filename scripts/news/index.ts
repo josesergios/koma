@@ -36,14 +36,8 @@ const FEEDS: FeedSource[] = [
   {
     sourceId: 'anmtv',
     source: 'ANMTV',
-    url: 'https://anmtv.com.br/animes/feed/',
+    url: 'https://anmtv.com.br/feed/',
     limit: 12,
-  },
-  {
-    sourceId: 'ann',
-    source: 'Anime News Network',
-    url: 'https://www.animenewsnetwork.com/all/rss.xml?ann-edition=us',
-    limit: 10,
   },
 ];
 

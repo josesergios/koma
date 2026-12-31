@@ -34,6 +34,8 @@ interface SettingsModalProps {
   onToggleDynamicColors: () => void;
   blurAdultCovers: boolean;
   onToggleBlurAdultCovers: () => void;
+  showRecommendations: boolean;
+  onToggleShowRecommendations: () => void;
   libraryLayout: LibraryLayout;
   onSelectLayout: (layout: LibraryLayout) => void;
   titleLanguage: TitleLanguage;
@@ -61,6 +63,8 @@ export function SettingsModal({
   onToggleDynamicColors,
   blurAdultCovers,
   onToggleBlurAdultCovers,
+  showRecommendations,
+  onToggleShowRecommendations,
   libraryLayout,
   onSelectLayout,
   titleLanguage,
@@ -262,6 +266,30 @@ export function SettingsModal({
                     <span
                       className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
                         blurAdultCovers ? 'translate-x-4.5' : 'translate-x-1'
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={onToggleShowRecommendations}
+                  className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-[var(--bg-app)] px-3.5 py-3 text-left"
+                >
+                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                    <Sparkles className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                    Recomendações nos detalhes
+                  </span>
+                  <span
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
+                      showRecommendations ? '' : 'bg-slate-600'
+                    }`}
+                    style={showRecommendations ? { backgroundColor: 'var(--accent)' } : undefined}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                        showRecommendations ? 'translate-x-4.5' : 'translate-x-1'
                       }`}
                     />
                   </span>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, BellOff, CalendarClock, ExternalLink } from 'lucide-react';
+import { Bell, BellOff, CalendarClock, ExternalLink, Play, Plus } from 'lucide-react';
+import { resolveStremioDeepLink } from '../../services/stremio';
 import { buildRadarReleases, type RadarReleaseItem } from '../../domain/schedule';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import type { EnrichedLibraryEntry } from '../../types/library';
@@ -13,6 +14,7 @@ interface RadarViewProps {
   isSignedIn: boolean;
   onTogglePush: () => void;
   onInspectEntryId: (entryId: string) => void;
+  onIncrementEntryId: (entryId: string) => void;
 }
 
 function getDayGroupLabel(airingAtMs: number, nowMs: number, weekdayLabel: string): string {
@@ -39,6 +41,7 @@ export function RadarView({
   isSignedIn,
   onTogglePush,
   onInspectEntryId,
+  onIncrementEntryId,
 }: RadarViewProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -205,6 +208,33 @@ export function RadarView({
                             Em {item.countdownLabel}
                           </span>
                         </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-col gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onIncrementEntryId(item.entryId)}
+                          aria-label={`Marcar +1 episódio de ${item.title}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const link = await resolveStremioDeepLink({
+                              id: item.anilistId,
+                              title: item.title,
+                              englishTitle: null,
+                              romajiTitle: null,
+                            });
+                            window.location.href = link;
+                          }}
+                          aria-label={`Abrir ${item.title} no Stremio`}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
+                        >
+                          <Play className="h-4 w-4" />
+                        </button>
                       </div>
 
                       {href && (

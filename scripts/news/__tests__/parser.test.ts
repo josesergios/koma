@@ -47,4 +47,16 @@ describe('news RSS parser', () => {
     const unsafeHtml = `<head><meta property="og:image" content="javascript:alert(1)" /></head>`;
     expect(extractOgImageFromHtml(unsafeHtml)).toBeNull();
   });
+
+  it('generates distinct IDs for different articles on the same domain', () => {
+    const xml = `
+      <rss version="2.0"><channel>
+        <item><title>Post A</title><link>https://anmtv.com.br/post-a/</link></item>
+        <item><title>Post B</title><link>https://anmtv.com.br/post-b/</link></item>
+      </channel></rss>
+    `;
+    const items = parseRssItems(xml, 'ANMTV', 'anmtv', 10);
+    expect(items).toHaveLength(2);
+    expect(items[0].id).not.toBe(items[1].id);
+  });
 });

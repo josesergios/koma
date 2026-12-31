@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export interface NewsArticle {
   id: string;
   title: string;
@@ -135,7 +137,7 @@ export function parseRssItems(
       : new Date().toISOString();
 
     const image = extractImageFromItem(rawItem);
-    const id = `${sourceId}_${Buffer.from(rawLink).toString('base64url').slice(0, 20)}`;
+    const id = `${sourceId}_${createHash('sha256').update(rawLink).digest('base64url').slice(0, 14)}`;
 
     items.push({
       id,

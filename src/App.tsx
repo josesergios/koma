@@ -470,7 +470,7 @@ export function App() {
         />
       )}
 
-      {activeTab === 'news' && <NewsView />}
+      {activeTab === 'news' && <NewsView onNotify={pushToast} />}
 
       {settingsOpen && (
         <SettingsModal

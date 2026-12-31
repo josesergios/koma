@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Newspaper, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ExternalLink, Newspaper, RefreshCw } from 'lucide-react';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
+
+interface NewsViewProps {
+  onNotify?: (message: string, tone?: 'info' | 'success' | 'error') => void;
+}
 
 export interface NewsArticleItem {
   id: string;
@@ -63,34 +67,88 @@ function formatRelativeTime(isoDate: string): string {
   return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(ts));
 }
 
-export function NewsView() {
+export function NewsView({ onNotify }: NewsViewProps) {
   const [payload, setPayload] = useState<NewsFeedPayload | null>(() => readCachedNews());
   const [loading, setLoading] = useState<boolean>(() => !readCachedNews());
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshDone, setRefreshDone] = useState(false);
+  const [brokenImages, setBrokenImages] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('ALL');
+  const prevUpdatedAtRef = useRef<string | null>(payload?.updatedAt ?? null);
+  const doneTimerRef = useRef<number | null>(null);
 
-  const fetchNews = useCallback(async (isManual = false) => {
-    if (isManual) setRefreshing(true);
-    setError(null);
-    try {
-      const url = `${import.meta.env.BASE_URL}news.json`;
-      const res = await fetch(url, { cache: 'no-cache' });
-      if (!res.ok) throw new Error('Feed de notícias indisponível no momento.');
-      const data = (await res.json()) as NewsFeedPayload;
-      if (data && Array.isArray(data.articles)) {
-        setPayload(data);
-        writeCachedNews(data);
-      }
-    } catch (err) {
-      if (!readCachedNews()) {
-        setError(err instanceof Error ? err.message : 'Não foi possível carregar as notícias.');
-      }
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  useEffect(() => {
+    return () => {
+      if (doneTimerRef.current) window.clearTimeout(doneTimerRef.current);
+    };
   }, []);
+
+  const markImageBroken = useCallback((url: string) => {
+    setBrokenImages((prev) => {
+      if (prev.has(url)) return prev;
+      const next = new Set(prev);
+      next.add(url);
+      return next;
+    });
+  }, []);
+
+  const fetchNews = useCallback(
+    async (isManual = false) => {
+      const startedAt = Date.now();
+      if (isManual) {
+        setRefreshing(true);
+        setRefreshDone(false);
+        if (doneTimerRef.current) window.clearTimeout(doneTimerRef.current);
+      }
+      setError(null);
+      try {
+        const base = `${import.meta.env.BASE_URL}news.json`;
+        const url = isManual ? `${base}?t=${Date.now()}` : base;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Feed de notícias indisponível no momento.');
+        const data = (await res.json()) as NewsFeedPayload;
+
+        if (isManual) {
+          const elapsed = Date.now() - startedAt;
+          if (elapsed < 450) {
+            await new Promise((r) => window.setTimeout(r, 450 - elapsed));
+          }
+        }
+
+        if (data && Array.isArray(data.articles)) {
+          const hasNewUpdate =
+            prevUpdatedAtRef.current !== null && data.updatedAt !== prevUpdatedAtRef.current;
+          prevUpdatedAtRef.current = data.updatedAt;
+          setPayload(data);
+          writeCachedNews(data);
+
+          if (isManual) {
+            setRefreshDone(true);
+            doneTimerRef.current = window.setTimeout(() => setRefreshDone(false), 2200);
+            onNotify?.(
+              hasNewUpdate
+                ? `Notícias atualizadas (${data.articles.length} matérias)!`
+                : `Notícias em dia (${data.articles.length} matérias)`,
+              'success'
+            );
+          }
+        }
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Não foi possível carregar as notícias.';
+        if (!readCachedNews()) {
+          setError(message);
+        } else if (isManual) {
+          onNotify?.('Sem conexão para atualizar agora.', 'error');
+        }
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [onNotify]
+  );
 
   useEffect(() => {
     void fetchNews(false);
@@ -123,10 +181,23 @@ export function NewsView() {
           onClick={() => void fetchNews(true)}
           disabled={refreshing}
           aria-label="Atualizar notícias"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[var(--bg-card)] px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-white/25 active:scale-95 disabled:opacity-50"
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition active:scale-95 disabled:opacity-70 ${
+            refreshDone
+              ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-400'
+              : 'border-white/10 bg-[var(--bg-card)] text-slate-200 hover:border-white/25'
+          }`}
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-          <span>Atualizar</span>
+          {refreshDone ? (
+            <>
+              <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+              <span>Em dia</span>
+            </>
+          ) : (
+            <>
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>{refreshing ? 'Buscando...' : 'Atualizar'}</span>
+            </>
+          )}
         </button>
       </div>
 
@@ -211,11 +282,13 @@ export function NewsView() {
                 className="group block overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-lg transition hover:border-white/25"
               >
                 <div className="relative h-40 w-full overflow-hidden bg-black/40">
-                  {featured.image ? (
+                  {featured.image && !brokenImages.has(featured.image) ? (
                     <img
                       src={featured.image}
                       alt={featured.title}
                       loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={() => featured.image && markImageBroken(featured.image)}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
@@ -268,11 +341,13 @@ export function NewsView() {
                 className="group flex items-center gap-3.5 rounded-2xl border border-white/5 bg-[var(--bg-card)] p-3 transition hover:border-white/20"
               >
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-black/40">
-                  {item.image ? (
+                  {item.image && !brokenImages.has(item.image) ? (
                     <img
                       src={item.image}
                       alt={item.title}
                       loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={() => item.image && markImageBroken(item.image)}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
                   ) : (

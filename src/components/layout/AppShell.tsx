@@ -59,13 +59,38 @@ export function AppShell({
             className="flex items-center gap-2.5 text-left transition active:scale-95"
           >
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl font-display text-base font-extrabold shadow-md"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border bg-[var(--bg-card)] shadow-md"
               style={{
-                backgroundColor: 'var(--accent)',
-                color: 'var(--accent-contrast)',
+                borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
               }}
             >
-              K
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 36 36"
+                fill="none"
+                aria-hidden="true"
+              >
+                <rect
+                  x="3"
+                  y="3"
+                  width="30"
+                  height="30"
+                  rx="8"
+                  stroke="var(--accent)"
+                  strokeWidth="2"
+                  strokeOpacity="0.45"
+                />
+                <path
+                  d="M11 10V26M11 18.5L23.5 10M15.8 15.5L24.5 26"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-white"
+                />
+                <circle cx="25.5" cy="10.5" r="2.5" fill="var(--accent)" />
+              </svg>
             </div>
             <h1 className="font-display text-lg font-extrabold tracking-tight text-white leading-none">
               Koma<span style={{ color: 'var(--accent)' }}>.</span>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
+import { resolveStremioDeepLink } from '../../services/stremio';
 import { getCachedSynopsisPt, translateSynopsisToPt } from '../../services/translate';
 import { makeEntryId, type LibraryEntry } from '../../types/library';
 import {
@@ -139,7 +140,18 @@ export function MediaDetailModal({
     }
   };
 
-  const safeAniListUrl = getSafeExternalHref(media.siteUrl);
+  const [openingStremio, setOpeningStremio] = useState(false);
+
+  const handleOpenStremio = async () => {
+    setOpeningStremio(true);
+    try {
+      const deepLink = await resolveStremioDeepLink(media);
+      window.location.href = deepLink;
+    } finally {
+      setOpeningStremio(false);
+    }
+  };
+
   const safeCustomUrl = getSafeExternalHref(entry?.customUrl);
   const safeTrailerUrl = getSafeExternalHref(media.trailerUrl);
 
@@ -344,16 +356,16 @@ export function MediaDetailModal({
               </a>
             )}
 
-            {safeAniListUrl && (
-              <a
-                href={safeAniListUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
+            {media.type === 'ANIME' && (
+              <button
+                type="button"
+                disabled={openingStremio}
+                onClick={() => void handleOpenStremio()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#7B5BF5]/45 bg-[#7B5BF5]/15 px-3 py-2 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#7B5BF5]/70 hover:bg-[#7B5BF5]/25 active:scale-95 disabled:opacity-60"
               >
-                <ExternalLink className="h-3.5 w-3.5" />
-                AniList
-              </a>
+                <ExternalLink className="h-3.5 w-3.5 text-[#A78BFA]" />
+                {openingStremio ? 'Abrindo...' : 'Stremio'}
+              </button>
             )}
 
             {safeCustomUrl && (

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CheckSquare, CloudUpload, Compass, Search, Star, Trash2, X } from 'lucide-react';
+import { Check, CheckSquare, CloudUpload, Compass, Search, Star, Trash2, X } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import {
   DEFAULT_LIBRARY_FILTERS,
@@ -49,6 +49,7 @@ interface LibraryViewProps {
   ) => Promise<void>;
   onDeleteEntry: (entryId: string) => Promise<void>;
   onDeleteMany: (entryIds: string[]) => Promise<void>;
+  onCompleteMany: (entryIds: string[]) => Promise<void>;
   onGoDiscover: () => void;
   onInspectMedia: (media: MediaMetadata, entry: LibraryEntry) => void;
   onCopyTitle: (title: string) => void;
@@ -107,6 +108,7 @@ export function LibraryView({
   onUpdateEntry,
   onDeleteEntry,
   onDeleteMany,
+  onCompleteMany,
   onGoDiscover,
   onInspectMedia,
   onCopyTitle,
@@ -241,6 +243,18 @@ export function LibraryView({
     setDeletingBulk(true);
     try {
       await onDeleteMany(ids);
+      exitSelectionMode();
+    } finally {
+      setDeletingBulk(false);
+    }
+  };
+
+  const handleBulkComplete = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setDeletingBulk(true);
+    try {
+      await onCompleteMany(ids);
       exitSelectionMode();
     } finally {
       setDeletingBulk(false);
@@ -580,10 +594,12 @@ export function LibraryView({
 
             <button
               type="button"
-              onClick={exitSelectionMode}
-              className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white"
+              onClick={() => void handleBulkComplete()}
+              disabled={selectedIds.size === 0 || deletingBulk}
+              className="on-cover inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-md transition hover:bg-emerald-400 active:scale-95 disabled:opacity-40"
             >
-              Concluir
+              <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+              <span>Concluir ({selectedIds.size})</span>
             </button>
           </div>
         </div>

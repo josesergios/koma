@@ -279,6 +279,66 @@ export function App() {
     }
   };
 
+  const handleCompleteMany = async (entryIds: string[]) => {
+    if (entryIds.length === 0) return;
+    const snapshots = entryIds
+      .map((id) => entryById.get(id))
+      .filter((e): e is LibraryEntry => Boolean(e));
+    if (snapshots.length === 0) return;
+
+    try {
+      await importEntries(
+        snapshots.map((s) => {
+          const media = mediaMap.get(s.anilistId);
+          const total = media
+            ? s.type === 'ANIME'
+              ? media.episodes
+              : media.chapters
+            : null;
+          return {
+            anilistId: s.anilistId,
+            type: s.type,
+            status: 'COMPLETED',
+            progress: total && total > s.progress ? total : s.progress,
+            isFavorite: s.isFavorite,
+            customUrl: s.customUrl,
+            rating: s.rating ?? null,
+            notes: s.notes ?? null,
+            blurCover: Boolean(s.blurCover),
+          };
+        })
+      );
+
+      const count = snapshots.length;
+      pushToast(
+        count === 1
+          ? '1 obra marcada como concluída!'
+          : `${count} obras marcadas como concluídas!`,
+        'success',
+        {
+          label: 'Desfazer',
+          onClick: () => {
+            void importEntries(
+              snapshots.map((s) => ({
+                anilistId: s.anilistId,
+                type: s.type,
+                status: s.status,
+                progress: s.progress,
+                isFavorite: s.isFavorite,
+                customUrl: s.customUrl,
+                rating: s.rating ?? null,
+                notes: s.notes ?? null,
+                blurCover: Boolean(s.blurCover),
+              }))
+            );
+          },
+        }
+      );
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Erro ao concluir obras.', 'error');
+    }
+  };
+
   const handleQuickAdd = async (
     media: Pick<MediaMetadata, 'id' | 'type' | 'title'> & { status?: MediaReleaseStatus }
   ) => {
@@ -369,6 +429,7 @@ export function App() {
           onUpdateEntry={handleUpdateEntry}
           onDeleteEntry={handleDeleteEntry}
           onDeleteMany={handleDeleteMany}
+          onCompleteMany={handleCompleteMany}
           onGoDiscover={() => setActiveTab('discover')}
           onInspectMedia={(media) => setInspectedMedia(media)}
           onCopyTitle={handleCopyTitle}

@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   CalendarDays,
   Check,
-  ChevronLeft,
-  ChevronRight,
+  ChevronDown,
   Flame,
   Plus,
   Search,
@@ -18,6 +17,7 @@ import {
 } from '../../domain/season';
 import { formatCardReleaseSchedule } from '../../domain/schedule';
 import { fetchRankingMedia, fetchSeasonalAnime, searchMedia } from '../../services/anilist';
+import { SeasonPickerModal } from './SeasonPickerModal';
 import { makeEntryId } from '../../types/library';
 import {
   isSensitiveMedia,
@@ -75,6 +75,7 @@ export function DiscoverView({
   const [searching, setSearching] = useState(false);
 
   const [seasonSel, setSeasonSel] = useState<SeasonSelection>(() => getCurrentAnimeSeason());
+  const [seasonPickerOpen, setSeasonPickerOpen] = useState(false);
   const [seasonGenre, setSeasonGenre] = useState<string>('ALL');
   const [seasonalItems, setSeasonalItems] = useState<MediaMetadata[]>([]);
   const [seasonalLoading, setSeasonalLoading] = useState(true);
@@ -198,11 +199,11 @@ export function DiscoverView({
       {/* Mode Switcher + Type Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         {!debouncedQuery && (
-          <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
+          <div className="grid w-full grid-cols-2 rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
             <button
               type="button"
               onClick={() => setMode('seasonal')}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
                 mode === 'seasonal' ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
               }`}
               style={
@@ -217,7 +218,7 @@ export function DiscoverView({
             <button
               type="button"
               onClick={() => setMode('rankings')}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
                 mode === 'rankings' ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
               }`}
               style={
@@ -298,48 +299,55 @@ export function DiscoverView({
           )}
         </div>
       ) : mode === 'seasonal' ? (
-        <div className="space-y-4">
-          {/* Season Navigator */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[var(--bg-card)] p-2.5">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSeasonSel((s) => shiftAnimeSeason(s, -1))}
-                aria-label="Temporada anterior"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 hover:text-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="min-w-28 text-center font-display text-sm font-bold text-white">
-                {formatSeasonLabel(seasonSel)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSeasonSel((s) => shiftAnimeSeason(s, 1))}
-                aria-label="Próxima temporada"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 hover:text-white"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+        <div className="space-y-3.5">
+          {/* Option 1: Single Compact Season Row */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setSeasonPickerOpen(true)}
+              aria-label="Selecionar temporada e ano"
+              className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[var(--bg-card)] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:border-white/25 active:scale-[0.98]"
+            >
+              <CalendarDays className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+              <span>{formatSeasonLabel(seasonSel)}</span>
+              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            </button>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSeasonSel(currentSeason)}
-                className="rounded-lg border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white"
-              >
-                Atual
-              </button>
-              <button
-                type="button"
-                onClick={() => setSeasonSel(nextSeason)}
-                className="rounded-lg border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white"
-              >
-                Próxima
-              </button>
+            <div className="inline-flex rounded-xl border border-white/10 bg-[var(--bg-card)] p-0.5">
+              {(
+                [
+                  { label: 'Atual', target: currentSeason },
+                  { label: 'Próxima', target: nextSeason },
+                ] as const
+              ).map((shortcut) => {
+                const isSelected =
+                  seasonSel.season === shortcut.target.season &&
+                  seasonSel.year === shortcut.target.year;
+                return (
+                  <button
+                    key={shortcut.label}
+                    type="button"
+                    onClick={() => setSeasonSel(shortcut.target)}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${
+                      isSelected
+                        ? 'bg-white/10 text-white'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {shortcut.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
+          {seasonPickerOpen && (
+            <SeasonPickerModal
+              value={seasonSel}
+              onSelect={setSeasonSel}
+              onClose={() => setSeasonPickerOpen(false)}
+            />
+          )}
 
           {/* Genre Filter Pills */}
           <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">

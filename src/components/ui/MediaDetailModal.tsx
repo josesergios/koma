@@ -10,6 +10,7 @@ import {
   Languages,
   Play,
   Plus,
+  Share2,
   SlidersHorizontal,
   Star,
   X,
@@ -669,7 +670,34 @@ export function MediaDetailModal({
         </div>
 
         {/* Footer Action */}
-        <div className="flex items-center justify-end gap-2 border-t border-white/10 bg-[var(--bg-app)]/60 px-5 py-3.5">
+        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[var(--bg-app)]/60 px-5 py-3.5">
+          {media.siteUrl ? (
+            <button
+              type="button"
+              onClick={async () => {
+                const url = getSafeExternalHref(media.siteUrl);
+                if (!url) return;
+                if (typeof navigator !== 'undefined' && navigator.share) {
+                  try {
+                    await navigator.share({ title: displayTitle, url });
+                    return;
+                  } catch {
+                    // User cancelled or share failed; fall back to copy
+                  }
+                }
+                onCopyTitle(url);
+              }}
+              aria-label={`Compartilhar ${displayTitle}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Compartilhar
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -709,6 +737,7 @@ export function MediaDetailModal({
               {adding ? 'Adicionando...' : 'Adicionar à estante'}
             </button>
           ) : null}
+          </div>
         </div>
       </div>
     </div>

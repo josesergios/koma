@@ -17,7 +17,7 @@ export interface ThemeDefinition {
 export const THEMES: ThemeDefinition[] = [
   {
     id: 'mono',
-    name: 'Grafite Minimal',
+    name: 'Grafite',
     description: 'Escuro monocromático sem neon',
     isLight: false,
     bgApp: '#09090B',
@@ -27,7 +27,7 @@ export const THEMES: ThemeDefinition[] = [
   },
   {
     id: 'crimson',
-    name: 'Editorial Carmesim',
+    name: 'Carmesim',
     description: 'Carvão neutro + coral vibrante',
     isLight: false,
     bgApp: '#09090B',
@@ -37,7 +37,7 @@ export const THEMES: ThemeDefinition[] = [
   },
   {
     id: 'amber',
-    name: 'AMOLED Âmbar',
+    name: 'Âmbar',
     description: 'Preto OLED puro + dourado',
     isLight: false,
     bgApp: '#070709',
@@ -47,7 +47,7 @@ export const THEMES: ThemeDefinition[] = [
   },
   {
     id: 'midnight',
-    name: 'Meia-Noite Índigo',
+    name: 'Índigo',
     description: 'Azul noturno + índigo',
     isLight: false,
     bgApp: '#0B0F19',
@@ -57,7 +57,7 @@ export const THEMES: ThemeDefinition[] = [
   },
   {
     id: 'light',
-    name: 'Papel Claro',
+    name: 'Claro',
     description: 'Modo claro limpo estilo mangá',
     isLight: true,
     bgApp: '#F4F5F7',

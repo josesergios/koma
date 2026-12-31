@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ExternalLink, Newspaper, RefreshCw } from 'lucide-react';
+import { Check, ExternalLink, Newspaper, RefreshCw, Search, X } from 'lucide-react';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 
 interface NewsViewProps {
@@ -75,6 +75,7 @@ export function NewsView({ onNotify }: NewsViewProps) {
   const [brokenImages, setBrokenImages] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const prevUpdatedAtRef = useRef<string | null>(payload?.updatedAt ?? null);
   const doneTimerRef = useRef<number | null>(null);
 
@@ -157,9 +158,22 @@ export function NewsView({ onNotify }: NewsViewProps) {
 
   const articles = useMemo(() => {
     const list = payload?.articles ?? [];
-    if (sourceFilter === 'ALL') return list;
-    return list.filter((a) => a.sourceId === sourceFilter);
-  }, [payload, sourceFilter]);
+    const bySource =
+      sourceFilter === 'ALL' ? list : list.filter((a) => a.sourceId === sourceFilter);
+    const q = searchQuery
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (!q) return bySource;
+    return bySource.filter((a) => {
+      const hay = `${a.title} ${a.summary} ${a.source}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return hay.includes(q);
+    });
+  }, [payload, sourceFilter, searchQuery]);
 
   const featured = articles[0] ?? null;
   const rest = articles.slice(1);
@@ -200,6 +214,29 @@ export function NewsView({ onNotify }: NewsViewProps) {
             </>
           )}
         </button>
+      </div>
+
+      {/* Search Input */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Buscar notícias por título ou obra..."
+          aria-label="Buscar notícias"
+          className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2 pr-9 pl-9 text-xs text-slate-100 placeholder:text-slate-500 focus:border-white/25 focus:outline-none"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Limpar busca"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Source Filter Pills */}

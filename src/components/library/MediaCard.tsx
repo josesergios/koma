@@ -1,4 +1,4 @@
-import { useRef, type TouchEvent } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
 import {
   CalendarClock,
   Check,
@@ -90,6 +90,8 @@ export function MediaCard({
   const coverAccent = dynamicColors ? getSafeHexColor(media?.coverColor) : null;
   const activeAccent = coverAccent ?? 'var(--accent)';
   const progressBarColor = isCompleted ? '#10B981' : activeAccent;
+  const [brokenCoverUrl, setBrokenCoverUrl] = useState<string | null>(null);
+  const showCover = Boolean(media?.coverImage && brokenCoverUrl !== media.coverImage);
 
   // Touch long-press detection to quickly enter multi-select mode
   const pressTimerRef = useRef<number | null>(null);
@@ -184,14 +186,19 @@ export function MediaCard({
           disabled={!selectionMode && !media}
           className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-xl bg-black/40 text-left focus:outline-none"
         >
-          {media?.coverImage && (
+          {showCover && media?.coverImage ? (
             <img
               src={media.coverImage}
               alt={displayTitle}
               loading="lazy"
               draggable={false}
+              onError={() => setBrokenCoverUrl(media.coverImage)}
               className={`pointer-events-none h-full w-full object-cover ${shouldBlur ? 'blur-lg scale-110' : ''}`}
             />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-white/5 p-1 text-center text-[9px] leading-tight text-slate-400">
+              {displayTitle.slice(0, 20)}
+            </div>
           )}
         </button>
 
@@ -324,12 +331,13 @@ export function MediaCard({
           }
           className="block h-full w-full text-left focus:outline-none disabled:cursor-default"
         >
-          {media?.coverImage ? (
+          {showCover && media?.coverImage ? (
             <img
               src={media.coverImage}
               alt={displayTitle}
               loading="lazy"
               draggable={false}
+              onError={() => setBrokenCoverUrl(media.coverImage)}
               className={`pointer-events-none h-full w-full object-cover transition duration-300 ${
                 shouldBlur ? 'blur-xl scale-110' : 'group-hover:scale-[1.03]'
               }`}

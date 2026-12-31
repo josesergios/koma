@@ -20,8 +20,10 @@ import { fetchRankingMedia, fetchSeasonalAnime, searchMedia } from '../../servic
 import { SeasonPickerModal } from './SeasonPickerModal';
 import { makeEntryId } from '../../types/library';
 import {
+  getAnimeFormatLabel,
   isSensitiveMedia,
   resolveMediaTitle,
+  type AnimeFormatFilter,
   type MediaMetadata,
   type MediaReleaseStatus,
   type MediaType,
@@ -102,6 +104,8 @@ export function DiscoverView({
   const [popularHasMore, setPopularHasMore] = useState(false);
   const [popularLoadingMore, setPopularLoadingMore] = useState(false);
 
+  const [animeFormat, setAnimeFormat] = useState<AnimeFormatFilter>('ALL');
+
   const [rankingsLoading, setRankingsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -155,6 +159,7 @@ export function DiscoverView({
   useEffect(() => {
     if (tab === 'seasonal' || debouncedQuery) return;
     const rankingType: MediaType = tab === 'manga' ? 'MANGA' : 'ANIME';
+    const formatFilter: AnimeFormatFilter = tab === 'anime' ? animeFormat : 'ALL';
     const controller = new AbortController();
     setRankingsLoading(true);
     setTrendingPage(1);
@@ -163,11 +168,13 @@ export function DiscoverView({
 
     Promise.all([
       fetchRankingMedia(rankingType, 'TRENDING_DESC', {
+        formatFilter,
         page: 1,
         perPage: 20,
         signal: controller.signal,
       }),
       fetchRankingMedia(rankingType, 'POPULARITY_DESC', {
+        formatFilter,
         page: 1,
         perPage: 20,
         signal: controller.signal,
@@ -189,7 +196,7 @@ export function DiscoverView({
       });
 
     return () => controller.abort();
-  }, [tab, debouncedQuery, retryKey]);
+  }, [tab, animeFormat, debouncedQuery, retryKey]);
 
   const appendUnique = (prev: MediaMetadata[], next: MediaMetadata[]): MediaMetadata[] => {
     const seen = new Set(prev.map((m) => m.id));
@@ -217,13 +224,18 @@ export function DiscoverView({
 
   const handleLoadMoreRanking = async (kind: 'TRENDING_DESC' | 'POPULARITY_DESC') => {
     const rankingType: MediaType = tab === 'manga' ? 'MANGA' : 'ANIME';
+    const formatFilter: AnimeFormatFilter = tab === 'anime' ? animeFormat : 'ALL';
     const isTrending = kind === 'TRENDING_DESC';
     const nextPage = (isTrending ? trendingPage : popularPage) + 1;
     if (isTrending) setTrendingLoadingMore(true);
     else setPopularLoadingMore(true);
 
     try {
-      const list = await fetchRankingMedia(rankingType, kind, { page: nextPage, perPage: 20 });
+      const list = await fetchRankingMedia(rankingType, kind, {
+        formatFilter,
+        page: nextPage,
+        perPage: 20,
+      });
       if (isTrending) {
         setTrending((prev) => appendUnique(prev, list));
         setTrendingPage(nextPage);
@@ -501,11 +513,57 @@ export function DiscoverView({
         </div>
       ) : (
         <div className="space-y-6">
+          {tab === 'anime' && (
+            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+              {(
+                [
+                  { value: 'ALL', label: 'Todos' },
+                  { value: 'TV', label: 'TV' },
+                  { value: 'MOVIE', label: 'Filmes' },
+                  { value: 'OVA_ONA', label: 'OVA / ONA' },
+                ] as const
+              ).map((pill) => {
+                const active = animeFormat === pill.value;
+                return (
+                  <button
+                    key={pill.value}
+                    type="button"
+                    onClick={() => setAnimeFormat(pill.value)}
+                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? ''
+                        : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                    }`}
+                    style={
+                      active
+                        ? {
+                            borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)',
+                            backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
+                            color: 'var(--accent)',
+                          }
+                        : undefined
+                    }
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Flame className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               <h2 className="font-display text-sm font-bold text-white">
-                {tab === 'manga' ? 'Mangás em Alta' : 'Animes em Alta'}
+                {tab === 'manga'
+                  ? 'Mangás em Alta'
+                  : animeFormat === 'MOVIE'
+                    ? 'Filmes em Alta'
+                    : animeFormat === 'TV'
+                      ? 'Animes de TV em Alta'
+                      : animeFormat === 'OVA_ONA'
+                        ? 'OVAs e ONAs em Alta'
+                        : 'Animes em Alta'}
               </h2>
             </div>
             {rankingsLoading ? (
@@ -539,7 +597,15 @@ export function DiscoverView({
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               <h2 className="font-display text-sm font-bold text-white">
-                {tab === 'manga' ? 'Mangás Populares' : 'Animes Populares'}
+                {tab === 'manga'
+                  ? 'Mangás Populares'
+                  : animeFormat === 'MOVIE'
+                    ? 'Filmes Populares'
+                    : animeFormat === 'TV'
+                      ? 'Animes de TV Populares'
+                      : animeFormat === 'OVA_ONA'
+                        ? 'OVAs e ONAs Populares'
+                        : 'Animes Populares'}
               </h2>
             </div>
             {rankingsLoading ? (
@@ -602,13 +668,20 @@ function DiscoverGrid({
         const isUpcoming = media.status === 'NOT_YET_RELEASED';
         const releaseSchedule = formatCardReleaseSchedule(media);
         const launchDate = formatMediaLaunchDate(media.startDate);
-        const shouldBlur = blurAdultCovers && isSensitiveMedia(media);
+        const isSensitive = isSensitiveMedia(media);
+        const shouldBlur = blurAdultCovers && isSensitive;
+        const formatTag =
+          media.type === 'ANIME' && media.format && media.format !== 'TV' && media.format !== 'TV_SHORT'
+            ? getAnimeFormatLabel(media.format)
+            : null;
         const subtitle = media.studio
           ? media.studio
           : media.type === 'ANIME'
-            ? media.episodes
-              ? `${media.episodes} eps`
-              : 'Em andamento'
+            ? media.format === 'MOVIE'
+              ? 'Filme'
+              : media.episodes
+                ? `${media.episodes} eps`
+                : 'Em andamento'
             : media.chapters
               ? `${media.chapters} caps`
               : 'Em publicação';
@@ -659,10 +732,26 @@ function DiscoverGrid({
                 </span>
               )}
 
-              {releaseSchedule && (
-                <span className="on-cover pointer-events-none absolute bottom-2 left-2 rounded-lg bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                  {releaseSchedule}
-                </span>
+              {(releaseSchedule || formatTag || (!shouldBlur && isSensitive)) && (
+                <div className="on-cover pointer-events-none absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
+                  <div className="flex min-w-0 items-center gap-1">
+                    {releaseSchedule && (
+                      <span className="truncate rounded-lg bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                        {releaseSchedule}
+                      </span>
+                    )}
+                    {formatTag && (
+                      <span className="shrink-0 rounded-md bg-black/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-100 backdrop-blur-sm">
+                        {formatTag}
+                      </span>
+                    )}
+                  </div>
+                  {!shouldBlur && isSensitive && (
+                    <span className="shrink-0 rounded-md bg-rose-600/85 px-1.5 py-0.5 text-[9px] font-extrabold text-white backdrop-blur-sm">
+                      18+
+                    </span>
+                  )}
+                </div>
               )}
             </div>
 

@@ -20,7 +20,9 @@ import type { LibraryLayout, LibrarySort } from '../../domain/theme';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
 import {
   getMediaTotalUnits,
+  matchesAnimeFormatFilter,
   resolveMediaTitle,
+  type AnimeFormatFilter,
   type MediaMetadata,
   type MediaType,
   type TitleLanguage,
@@ -131,6 +133,7 @@ export function LibraryView({
   const [filters, setFilters] = useState<LibraryFilterState>(DEFAULT_LIBRARY_FILTERS);
   const [specialStatus, setSpecialStatus] = useState<SpecialStatus>('NONE');
   const [releaseFilter, setReleaseFilter] = useState<ReleaseFilter>('ALL');
+  const [animeFormat, setAnimeFormat] = useState<AnimeFormatFilter>('ALL');
   const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
@@ -145,6 +148,7 @@ export function LibraryView({
     setFilters(DEFAULT_LIBRARY_FILTERS);
     setSpecialStatus('NONE');
     setReleaseFilter('ALL');
+    setAnimeFormat('ALL');
     setShowExtraFilters(false);
     setSearchQuery('');
     setSelectionMode(false);
@@ -202,9 +206,16 @@ export function LibraryView({
         ? base
         : base.filter((entry) => mediaMap.get(entry.anilistId)?.status === releaseFilter);
 
+    const byFormat =
+      filters.type === 'ANIME' && animeFormat !== 'ALL'
+        ? byRelease.filter((entry) =>
+            matchesAnimeFormatFilter(mediaMap.get(entry.anilistId)?.format, animeFormat)
+          )
+        : byRelease;
+
     const q = normalizeSearch(searchQuery.trim());
     const matched = q
-      ? byRelease.filter((entry) => {
+      ? byFormat.filter((entry) => {
           const media = mediaMap.get(entry.anilistId);
           if (!media) return String(entry.anilistId).includes(q);
           const haystack = normalizeSearch(
@@ -223,7 +234,7 @@ export function LibraryView({
           );
           return haystack.includes(q);
         })
-      : byRelease;
+      : byFormat;
 
     if (sortBy === 'recent') return matched;
 
@@ -248,7 +259,17 @@ export function LibraryView({
       }
       return b.updatedAt - a.updatedAt;
     });
-  }, [entries, filters, specialStatus, releaseFilter, searchQuery, mediaMap, sortBy, titleLanguage]);
+  }, [
+    entries,
+    filters,
+    specialStatus,
+    releaseFilter,
+    animeFormat,
+    searchQuery,
+    mediaMap,
+    sortBy,
+    titleLanguage,
+  ]);
 
   const gridClass =
     layout === 'list'
@@ -401,6 +422,9 @@ export function LibraryView({
                       if (pill.value === 'MANGA' && specialStatus === 'BEHIND') {
                         setSpecialStatus('NONE');
                       }
+                      if (pill.value !== 'ANIME') {
+                        setAnimeFormat('ALL');
+                      }
                     }}
                     className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                       active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
@@ -533,26 +557,42 @@ export function LibraryView({
                 </p>
 
                 <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowExtraFilters((v) => !v)}
-                    aria-expanded={showExtraFilters}
-                    aria-label="Filtrar por lançamento"
-                    className={`relative inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
-                      showExtraFilters || releaseFilter !== 'ALL'
-                        ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-400'
-                        : 'border-white/10 bg-[var(--bg-card)] text-slate-300 hover:border-white/25 hover:text-white'
-                    }`}
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    <span>
-                      {releaseFilter === 'RELEASING'
-                        ? 'No ar'
-                        : releaseFilter === 'FINISHED'
-                          ? 'Finalizados'
-                          : 'Filtro'}
-                    </span>
-                  </button>
+                  {(() => {
+                    const hasActiveFormat = filters.type === 'ANIME' && animeFormat !== 'ALL';
+                    const hasActiveExtra = releaseFilter !== 'ALL' || hasActiveFormat;
+                    const activeCount =
+                      (releaseFilter !== 'ALL' ? 1 : 0) + (hasActiveFormat ? 1 : 0);
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setShowExtraFilters((v) => !v)}
+                        aria-expanded={showExtraFilters}
+                        aria-label="Filtrar estante"
+                        className={`relative inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          showExtraFilters || hasActiveExtra
+                            ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-400'
+                            : 'border-white/10 bg-[var(--bg-card)] text-slate-300 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                        <span>
+                          {activeCount > 1
+                            ? `Filtros (${activeCount})`
+                            : hasActiveFormat
+                              ? animeFormat === 'MOVIE'
+                                ? 'Filmes'
+                                : animeFormat === 'OVA_ONA'
+                                  ? 'OVA / ONA'
+                                  : 'TV'
+                              : releaseFilter === 'RELEASING'
+                                ? 'No ar'
+                                : releaseFilter === 'FINISHED'
+                                  ? 'Finalizados'
+                                  : 'Filtro'}
+                        </span>
+                      </button>
+                    );
+                  })()}
 
                   {filtered.length > 0 && (
                     <button
@@ -568,30 +608,71 @@ export function LibraryView({
               </div>
 
               {showExtraFilters && (
-                <div className="flex items-center gap-2">
-                  {(
-                    [
-                      { value: 'ALL', label: 'Todos' },
-                      { value: 'RELEASING', label: 'Em andamento' },
-                      { value: 'FINISHED', label: 'Finalizados' },
-                    ] as const
-                  ).map((chip) => {
-                    const active = releaseFilter === chip.value;
-                    return (
-                      <button
-                        key={chip.value}
-                        type="button"
-                        onClick={() => setReleaseFilter(chip.value)}
-                        className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
-                          active
-                            ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
-                            : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {chip.label}
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2 rounded-2xl border border-white/5 bg-[var(--bg-card)]/60 p-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { value: 'ALL', label: 'Todos' },
+                        { value: 'RELEASING', label: 'Em andamento' },
+                        { value: 'FINISHED', label: 'Finalizados' },
+                      ] as const
+                    ).map((chip) => {
+                      const active = releaseFilter === chip.value;
+                      return (
+                        <button
+                          key={chip.value}
+                          type="button"
+                          onClick={() => setReleaseFilter(chip.value)}
+                          className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
+                            active
+                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                              : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {filters.type === 'ANIME' && (
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
+                      {(
+                        [
+                          { value: 'ALL', label: 'Todos os formatos' },
+                          { value: 'TV', label: 'TV' },
+                          { value: 'MOVIE', label: 'Filmes' },
+                          { value: 'OVA_ONA', label: 'OVA / ONA' },
+                        ] as const
+                      ).map((chip) => {
+                        const active = animeFormat === chip.value;
+                        return (
+                          <button
+                            key={chip.value}
+                            type="button"
+                            onClick={() => setAnimeFormat(chip.value)}
+                            className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
+                              active
+                                ? ''
+                                : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                            }`}
+                            style={
+                              active
+                                ? {
+                                    borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)',
+                                    backgroundColor:
+                                      'color-mix(in srgb, var(--accent) 16%, transparent)',
+                                    color: 'var(--accent)',
+                                  }
+                                : undefined
+                            }
+                          >
+                            {chip.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

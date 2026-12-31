@@ -101,4 +101,45 @@ describe('AniList GraphQL service', () => {
       'Validation error'
     );
   });
+
+  it('extracts official streaming platforms, prioritizes major services, and passes format_in for movies', async () => {
+    const movieFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      makeMockResponse({
+        data: {
+          Page: {
+            media: [
+              {
+                ...RAW_ANILIST_ITEM,
+                id: 999,
+                format: 'MOVIE',
+                externalLinks: [
+                  { site: 'Official Site', type: 'INFO', color: '#000000' },
+                  { site: 'Netflix', type: 'STREAMING', color: '#E50914' },
+                  { site: 'Crunchyroll', type: 'STREAMING', color: '#F47521' },
+                  { site: 'Crunchyroll', type: 'STREAMING', color: '#F47521' },
+                ],
+              },
+            ],
+          },
+        },
+      })
+    );
+
+    const movies = await fetchRankingMedia('ANIME', 'POPULARITY_DESC', {
+      formatFilter: 'MOVIE',
+      fetchImpl: movieFetch,
+    });
+
+    expect(movies).toHaveLength(1);
+    expect(movies[0].format).toBe('MOVIE');
+    expect(movies[0].streamingPlatforms).toEqual([
+      { site: 'Crunchyroll', color: '#F47521' },
+      { site: 'Netflix', color: '#E50914' },
+    ]);
+
+    const body = JSON.parse(String(movieFetch.mock.calls[0][1]?.body)) as {
+      variables: { format_in?: string[] };
+    };
+    expect(body.variables.format_in).toEqual(['MOVIE']);
+  });
 });

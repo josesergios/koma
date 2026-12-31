@@ -14,6 +14,7 @@ import { getSafeHexColor, type LibraryLayout } from '../../domain/theme';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import type { LibraryEntry } from '../../types/library';
 import {
+  getAnimeFormatLabel,
   getMediaTotalUnits,
   isSensitiveMedia,
   resolveMediaTitle,
@@ -78,7 +79,8 @@ export function MediaCard({
   const behindCount = getBehindEpisodeCount(entry, media);
   const releaseSchedule = formatCardReleaseSchedule(media);
   const launchDate = formatMediaLaunchDate(media?.startDate);
-  const shouldBlur = Boolean(entry.blurCover) || (blurAdultCovers && isSensitiveMedia(media));
+  const isSensitive = isSensitiveMedia(media);
+  const shouldBlur = Boolean(entry.blurCover) || (blurAdultCovers && isSensitive);
   const safeHref = getSafeExternalHref(entry.customUrl);
   const unitShort = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
   const completedLabel = entry.type === 'ANIME' ? 'Assistido' : 'Lido';
@@ -399,22 +401,36 @@ export function MediaCard({
           </button>
         )}
 
-        {/* Bottom overlay: Progress + Completed / Behind tag */}
+        {/* Bottom overlay: Progress + Format/18+ + Completed / Behind tag */}
         <div className="on-cover pointer-events-none absolute inset-x-2 bottom-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-white">
-          <span>
-            {unitShort} {entry.progress}
-            {totalUnits ? `/${totalUnits}` : ''}
-          </span>
-          {isCompleted ? (
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/95 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-950 shadow">
-              <Check className="h-2.5 w-2.5 stroke-[3]" />
-              {!compact && completedLabel}
+          <div className="flex min-w-0 items-center gap-1">
+            <span className="truncate">
+              {unitShort} {entry.progress}
+              {totalUnits ? `/${totalUnits}` : ''}
             </span>
-          ) : behindCount > 0 ? (
-            <span className="rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
-              +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
-            </span>
-          ) : null}
+            {!compact && media?.type === 'ANIME' && media.format && media.format !== 'TV' && media.format !== 'TV_SHORT' && (
+              <span className="shrink-0 rounded bg-black/70 px-1 py-0.5 text-[8.5px] font-bold text-slate-200">
+                {getAnimeFormatLabel(media.format)}
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {!shouldBlur && isSensitive && (
+              <span className="rounded bg-rose-600/85 px-1 py-0.5 text-[8.5px] font-extrabold text-white">
+                18+
+              </span>
+            )}
+            {isCompleted ? (
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/95 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-950 shadow">
+                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                {!compact && completedLabel}
+              </span>
+            ) : behindCount > 0 ? (
+              <span className="rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
+                +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 

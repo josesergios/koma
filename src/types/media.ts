@@ -1,5 +1,24 @@
 export type MediaType = 'ANIME' | 'MANGA';
 
+export type MediaFormat =
+  | 'TV'
+  | 'TV_SHORT'
+  | 'MOVIE'
+  | 'SPECIAL'
+  | 'OVA'
+  | 'ONA'
+  | 'MUSIC'
+  | 'MANGA'
+  | 'NOVEL'
+  | 'ONE_SHOT';
+
+export type AnimeFormatFilter = 'ALL' | 'TV' | 'MOVIE' | 'OVA_ONA';
+
+export interface StreamingPlatform {
+  site: string;
+  color: string | null;
+}
+
 export type MediaReleaseStatus =
   | 'FINISHED'
   | 'RELEASING'
@@ -28,6 +47,7 @@ export interface MediaRelationItem {
 export interface MediaMetadata {
   id: number;
   type: MediaType;
+  format?: MediaFormat | null;
   title: string; // Preferred default title
   romajiTitle: string | null;
   englishTitle: string | null;
@@ -45,6 +65,7 @@ export interface MediaMetadata {
   studio: string | null;
   trailerUrl: string | null;
   siteUrl: string | null;
+  streamingPlatforms?: StreamingPlatform[];
   startDate?: {
     year: number | null;
     month: number | null;
@@ -62,6 +83,47 @@ export function isSensitiveMedia(
   if (!media) return false;
   if (media.isAdult) return true;
   return (media.genres ?? []).some((g) => SENSITIVE_GENRES.has(g.toLowerCase()));
+}
+
+export function getAnimeFormatLabel(format: MediaFormat | null | undefined): string | null {
+  switch (format) {
+    case 'TV':
+    case 'TV_SHORT':
+      return 'TV';
+    case 'MOVIE':
+      return 'Filme';
+    case 'OVA':
+      return 'OVA';
+    case 'ONA':
+      return 'ONA';
+    case 'SPECIAL':
+      return 'Especial';
+    default:
+      return null;
+  }
+}
+
+export function getAniListFormatIn(filter: AnimeFormatFilter): MediaFormat[] | undefined {
+  switch (filter) {
+    case 'TV':
+      return ['TV', 'TV_SHORT'];
+    case 'MOVIE':
+      return ['MOVIE'];
+    case 'OVA_ONA':
+      return ['OVA', 'ONA', 'SPECIAL'];
+    default:
+      return undefined;
+  }
+}
+
+export function matchesAnimeFormatFilter(
+  format: MediaFormat | null | undefined,
+  filter: AnimeFormatFilter
+): boolean {
+  if (filter === 'ALL') return true;
+  if (!format) return false;
+  const allowed = getAniListFormatIn(filter);
+  return allowed ? allowed.includes(format) : true;
 }
 
 export function getMediaTotalUnits(

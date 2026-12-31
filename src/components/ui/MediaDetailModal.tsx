@@ -23,6 +23,7 @@ import { resolveStremioDeepLink } from '../../services/stremio';
 import { getCachedSynopsisPt, translateSynopsisToPt } from '../../services/translate';
 import { makeEntryId, type LibraryEntry } from '../../types/library';
 import {
+  getAnimeFormatLabel,
   isSensitiveMedia,
   resolveMediaTitle,
   type MediaMetadata,
@@ -302,10 +303,17 @@ export function MediaDetailModal({
               <div className="min-w-0 flex-1 pt-2 pb-0.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider leading-tight">
                   <span style={{ color: 'var(--accent)' }}>
-                    {media.type === 'ANIME' ? 'Anime' : 'Mangá'}
+                    {media.type === 'ANIME'
+                      ? (getAnimeFormatLabel(media.format) ?? 'Anime')
+                      : 'Mangá'}
                   </span>
                   <span className="text-slate-500">•</span>
                   <span className="text-slate-300">{RELEASE_STATUS_LABEL[media.status]}</span>
+                  {isSensitiveMedia(media) && (
+                    <span className="rounded-md border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-300">
+                      18+
+                    </span>
+                  )}
                   {media.studio && (
                     <>
                       <span className="text-slate-500">•</span>
@@ -453,6 +461,35 @@ export function MediaDetailModal({
               </a>
             )}
           </div>
+
+          {/* Official Streaming Platforms (Informational only) */}
+          {media.type === 'ANIME' && media.streamingPlatforms && media.streamingPlatforms.length > 0 && (
+            <div className="mt-4 rounded-2xl border border-white/10 bg-[var(--bg-app)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Streaming oficial
+                </p>
+                <span className="text-[10px] text-slate-500">Informativo</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {media.streamingPlatforms.map((platform) => (
+                  <span
+                    key={platform.site}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-medium text-slate-200"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: platform.color || 'var(--accent)' }}
+                    />
+                    {platform.site}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] text-slate-500">
+                A disponibilidade pode variar conforme a região.
+              </p>
+            </div>
+          )}
 
           {/* Personal Note */}
           {entry?.notes && (

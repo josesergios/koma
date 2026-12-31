@@ -1,9 +1,13 @@
-import type {
-  AnimeSeason,
-  MediaMetadata,
-  MediaRelationItem,
-  MediaReleaseStatus,
-  MediaType,
+import {
+  getAniListFormatIn,
+  type AnimeFormatFilter,
+  type AnimeSeason,
+  type MediaFormat,
+  type MediaMetadata,
+  type MediaRelationItem,
+  type MediaReleaseStatus,
+  type MediaType,
+  type StreamingPlatform,
 } from '../types/media';
 import { getCachedMediaMap, setCachedMediaList } from './cache';
 
@@ -12,6 +16,7 @@ const ANILIST_API_URL = 'https://graphql.anilist.co';
 const MEDIA_CARD_FRAGMENT = `
   id
   type
+  format
   title {
     userPreferred
     romaji
@@ -32,6 +37,11 @@ const MEDIA_CARD_FRAGMENT = `
   genres
   isAdult
   siteUrl
+  externalLinks {
+    site
+    type
+    color
+  }
   studios(isMain: true) {
     nodes {
       name
@@ -85,9 +95,16 @@ const BATCH_MEDIA_QUERY = `
 `;
 
 const DISCOVER_MEDIA_QUERY = `
-  query DiscoverMedia($type: MediaType, $sort: [MediaSort], $search: String, $page: Int = 1, $perPage: Int) {
+  query DiscoverMedia(
+    $type: MediaType
+    $format_in: [MediaFormat]
+    $sort: [MediaSort]
+    $search: String
+    $page: Int = 1
+    $perPage: Int
+  ) {
     Page(page: $page, perPage: $perPage) {
-      media(type: $type, sort: $sort, search: $search, isAdult: false) {
+      media(type: $type, format_in: $format_in, sort: $sort, search: $search, isAdult: false) {
         ${MEDIA_CARD_FRAGMENT}
       }
     }
@@ -114,6 +131,7 @@ const SEASONAL_ANIME_QUERY = `
 interface RawAniListMedia {
   id: number;
   type: MediaType;
+  format?: MediaFormat | null;
   title?: {
     userPreferred?: string | null;
     romaji?: string | null;
@@ -134,6 +152,11 @@ interface RawAniListMedia {
   genres?: string[] | null;
   isAdult?: boolean | null;
   siteUrl?: string | null;
+  externalLinks?: Array<{
+    site?: string | null;
+    type?: string | null;
+    color?: string | null;
+  }> | null;
   studios?: {
     nodes?: Array<{ name?: string | null }>;
   } | null;
@@ -236,6 +259,50 @@ function mapRelations(raw: RawAniListMedia['relations']): MediaRelationItem[] {
   return items;
 }
 
+const STREAMING_PRIORITY = [
+  'crunchyroll',
+  'netflix',
+  'amazon prime video',
+  'disney plus',
+  'disney+',
+  'max',
+  'hbo max',
+  'hidive',
+  'hulu',
+  'youtube',
+  'bilibili',
+];
+
+function mapStreamingPlatforms(raw: RawAniListMedia['externalLinks']): StreamingPlatform[] {
+  if (!raw || raw.length === 0) return [];
+  const seen = new Set<string>();
+  const platforms: StreamingPlatform[] = [];
+
+  for (const link of raw) {
+    if (link.type !== 'STREAMING') continue;
+    const site = link.site?.trim();
+    if (!site) continue;
+    const key = site.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    platforms.push({
+      site,
+      color: link.color?.trim() || null,
+    });
+  }
+
+  platforms.sort((a, b) => {
+    const idxA = STREAMING_PRIORITY.indexOf(a.site.toLowerCase());
+    const idxB = STREAMING_PRIORITY.indexOf(b.site.toLowerCase());
+    const rankA = idxA === -1 ? 999 : idxA;
+    const rankB = idxB === -1 ? 999 : idxB;
+    if (rankA !== rankB) return rankA - rankB;
+    return a.site.localeCompare(b.site);
+  });
+
+  return platforms.slice(0, 6);
+}
+
 export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
   const title =
     raw.title?.userPreferred ||
@@ -247,6 +314,7 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
   return {
     id: raw.id,
     type: raw.type,
+    format: raw.format ?? null,
     title,
     romajiTitle: raw.title?.romaji ?? null,
     englishTitle: raw.title?.english ?? null,
@@ -264,6 +332,7 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
     studio: raw.studios?.nodes?.[0]?.name ?? null,
     trailerUrl: mapTrailerUrl(raw.trailer),
     siteUrl: raw.siteUrl ?? null,
+    streamingPlatforms: mapStreamingPlatforms(raw.externalLinks),
     startDate: raw.startDate
       ? {
           year: raw.startDate.year ?? null,
@@ -282,7 +351,7 @@ export function mapRawMediaToMetadata(raw: RawAniListMedia): MediaMetadata {
   };
 }
 
-const LIST_CACHE_KEY = 'koma:list-cache:v2';
+const LIST_CACHE_KEY = 'koma:list-cache:v3';
 const LIST_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const memoryListCache = new Map<string, { items: MediaMetadata[]; cachedAt: number }>();
 
@@ -466,27 +535,40 @@ export async function searchMedia(
 export async function fetchRankingMedia(
   type: MediaType,
   sort: 'TRENDING_DESC' | 'POPULARITY_DESC',
-  options: { page?: number; perPage?: number; fetchImpl?: typeof fetch; signal?: AbortSignal } = {}
+  options: {
+    formatFilter?: AnimeFormatFilter;
+    page?: number;
+    perPage?: number;
+    fetchImpl?: typeof fetch;
+    signal?: AbortSignal;
+  } = {}
 ): Promise<MediaMetadata[]> {
   const useCache = !options.fetchImpl;
   const page = options.page ?? 1;
   const perPage = options.perPage ?? 20;
-  const cacheKey = `ranking:${type}:${sort}:p${page}:n${perPage}`;
+  const formatFilter = type === 'ANIME' ? (options.formatFilter ?? 'ALL') : 'ALL';
+  const formatIn = getAniListFormatIn(formatFilter);
+  const cacheKey = `ranking:${type}:${formatFilter}:${sort}:p${page}:n${perPage}`;
 
   if (useCache) {
     const cached = readListCache(cacheKey);
     if (cached) return cached;
   }
 
+  const variables: Record<string, unknown> = {
+    type,
+    sort: [sort],
+    page,
+    perPage,
+  };
+  if (formatIn) {
+    variables.format_in = formatIn;
+  }
+
   try {
     const data = await queryAniList<{ Page: { media: RawAniListMedia[] } }>(
       DISCOVER_MEDIA_QUERY,
-      {
-        type,
-        sort: [sort],
-        page,
-        perPage,
-      },
+      variables,
       options.fetchImpl,
       options.signal
     );

@@ -11,6 +11,7 @@ import { useAuth } from './hooks/useAuth';
 import { useLibrary } from './hooks/useLibrary';
 import { useMediaMetadata } from './hooks/useMediaMetadata';
 import { usePushNotifications } from './hooks/usePushNotifications';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import { useTheme } from './hooks/useTheme';
 import { useToast } from './hooks/useToast';
 import { fetchMediaByIds } from './services/anilist';
@@ -104,6 +105,14 @@ export function App() {
   const radarCount = useMemo(() => buildRadarReleases(enrichedEntries).length, [enrichedEntries]);
 
   const push = usePushNotifications(user?.uid ?? null);
+  const pwaInstall = usePwaInstall();
+
+  const handleInstallPwa = async () => {
+    const accepted = await pwaInstall.promptInstall();
+    if (accepted) {
+      pushToast('Koma instalado na tela inicial!', 'success');
+    }
+  };
 
   const handleSignIn = async () => {
     try {
@@ -274,6 +283,8 @@ export function App() {
       onSignIn={() => void handleSignIn()}
       onSignOut={() => void handleSignOut()}
       onOpenSettings={() => setSettingsOpen(true)}
+      canInstallPwa={pwaInstall.canPromptInstall}
+      onInstallPwa={() => void handleInstallPwa()}
       radarBadgeCount={radarCount}
       toasts={toasts}
       onDismissToast={dismiss}

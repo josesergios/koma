@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BookMarked, CalendarClock, Compass, LogIn, LogOut, Sliders } from 'lucide-react';
+import { BookMarked, CalendarClock, Compass, Download, LogIn, LogOut, Sliders } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { ToastItem } from '../../hooks/useToast';
 
@@ -14,6 +14,8 @@ interface AppShellProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenSettings: () => void;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
   radarBadgeCount: number;
   toasts: ToastItem[];
   onDismissToast: (id: number) => void;
@@ -29,6 +31,8 @@ export function AppShell({
   onSignIn,
   onSignOut,
   onOpenSettings,
+  canInstallPwa,
+  onInstallPwa,
   radarBadgeCount,
   toasts,
   onDismissToast,
@@ -55,6 +59,19 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
+            {canInstallPwa && onInstallPwa && (
+              <button
+                type="button"
+                onClick={onInstallPwa}
+                aria-label="Instalar aplicativo Koma"
+                title="Instalar app no celular"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-[var(--bg-card)] px-2.5 text-xs font-semibold text-white transition hover:border-white/30 active:scale-95"
+              >
+                <Download className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                <span>Instalar</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenSettings}

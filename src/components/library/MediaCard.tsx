@@ -340,10 +340,10 @@ export function MediaCard({
             </span>
           </div>
         ) : (
-          <div className="on-cover pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1 pr-9">
+          <div className="on-cover pointer-events-none absolute top-2 right-10 left-2 flex flex-wrap items-center gap-1">
             {!compact && media && (
               <span
-                className={`rounded-lg px-1.5 py-0.5 text-[9px] font-bold tracking-wide backdrop-blur-sm ${
+                className={`max-w-full truncate whitespace-nowrap rounded-lg px-1.5 py-0.5 text-[9px] font-bold tracking-tight backdrop-blur-sm ${
                   media.status === 'RELEASING'
                     ? 'bg-emerald-500/85 text-white'
                     : media.status === 'NOT_YET_RELEASED'

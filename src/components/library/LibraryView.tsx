@@ -612,6 +612,7 @@ export function LibraryView({
           media={mediaMap.get(menuEntry.anilistId) ?? null}
           titleLanguage={titleLanguage}
           onClose={() => setMenuEntry(null)}
+          onMarkCompleted={() => void onCompleteMany([menuEntry.id])}
           onEdit={() => setEditingEntry(menuEntry)}
           onToggleFavorite={() => void onToggleFavorite(menuEntry)}
           onStartBulkSelect={() => enterSelectionMode(menuEntry.id)}

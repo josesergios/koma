@@ -1,4 +1,4 @@
-import { CheckSquare, SlidersHorizontal, Star, Trash2, X } from 'lucide-react';
+import { CheckCircle2, CheckSquare, SlidersHorizontal, Star, Trash2, X } from 'lucide-react';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import type { LibraryEntry } from '../../types/library';
 import {
@@ -13,6 +13,7 @@ interface QuickActionsSheetProps {
   media: MediaMetadata | null;
   titleLanguage: TitleLanguage;
   onClose: () => void;
+  onMarkCompleted?: () => void;
   onEdit: () => void;
   onToggleFavorite: () => void;
   onStartBulkSelect: () => void;
@@ -24,6 +25,7 @@ export function QuickActionsSheet({
   media,
   titleLanguage,
   onClose,
+  onMarkCompleted,
   onEdit,
   onToggleFavorite,
   onStartBulkSelect,
@@ -73,6 +75,20 @@ export function QuickActionsSheet({
 
         {/* Actions */}
         <div className="mt-2 flex flex-col gap-1">
+          {entry.status !== 'COMPLETED' && onMarkCompleted && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onMarkCompleted();
+              }}
+              className="flex w-full items-center gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5 text-left text-xs font-semibold text-emerald-400 transition hover:bg-emerald-500/20 active:scale-[0.99]"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>Marcar como concluído</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {

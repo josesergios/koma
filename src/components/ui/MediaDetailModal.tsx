@@ -40,6 +40,7 @@ interface MediaDetailModalProps {
   onClose: () => void;
   onCopyTitle: (title: string) => void;
   onQuickAdd?: (media: Pick<MediaMetadata, 'id' | 'type' | 'title'>) => Promise<void>;
+  onQuickRemove?: (entryId: string) => Promise<void>;
   onOpenEdit?: (entry: LibraryEntry) => void;
   onSelectRelation?: (relation: MediaRelationItem) => void;
 }
@@ -71,6 +72,7 @@ export function MediaDetailModal({
   onClose,
   onCopyTitle,
   onQuickAdd,
+  onQuickRemove,
   onOpenEdit,
   onSelectRelation,
 }: MediaDetailModalProps) {
@@ -559,13 +561,17 @@ export function MediaDetailModal({
                         {onQuickAdd && (
                           <button
                             type="button"
-                            disabled={inLibrary}
-                            onClick={() =>
-                              void onQuickAdd({ id: rel.id, type: rel.type, title: rel.title })
-                            }
-                            className={`inline-flex w-full items-center justify-center gap-1 rounded-lg py-1 text-[10px] font-semibold ${
+                            disabled={inLibrary && !onQuickRemove}
+                            onClick={() => {
+                              if (inLibrary && onQuickRemove) {
+                                void onQuickRemove(relEntryId);
+                              } else {
+                                void onQuickAdd({ id: rel.id, type: rel.type, title: rel.title });
+                              }
+                            }}
+                            className={`inline-flex w-full items-center justify-center gap-1 rounded-lg py-1 text-[10px] font-semibold transition ${
                               inLibrary
-                                ? 'bg-emerald-500/15 text-emerald-400'
+                                ? 'bg-emerald-500/15 text-emerald-400 hover:bg-rose-500/15 hover:text-rose-300'
                                 : 'bg-white/10 text-slate-200 hover:bg-white/20'
                             }`}
                           >

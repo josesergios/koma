@@ -34,6 +34,7 @@ interface DiscoverViewProps {
   titleLanguage: TitleLanguage;
   blurAdultCovers: boolean;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
+  onQuickRemove: (entryId: string) => Promise<void>;
   onInspectMedia: (media: MediaMetadata) => void;
 }
 
@@ -65,6 +66,7 @@ export function DiscoverView({
   titleLanguage,
   blurAdultCovers,
   onQuickAdd,
+  onQuickRemove,
   onInspectMedia,
 }: DiscoverViewProps) {
   const [tab, setTab] = useState<DiscoverTab>('seasonal');
@@ -298,6 +300,7 @@ export function DiscoverView({
               titleLanguage={titleLanguage}
               blurAdultCovers={blurAdultCovers}
               onQuickAdd={onQuickAdd}
+              onQuickRemove={onQuickRemove}
               onInspectMedia={onInspectMedia}
             />
           )}
@@ -394,6 +397,7 @@ export function DiscoverView({
               titleLanguage={titleLanguage}
               blurAdultCovers={blurAdultCovers}
               onQuickAdd={onQuickAdd}
+              onQuickRemove={onQuickRemove}
               onInspectMedia={onInspectMedia}
             />
           )}
@@ -416,6 +420,7 @@ export function DiscoverView({
                 titleLanguage={titleLanguage}
                 blurAdultCovers={blurAdultCovers}
                 onQuickAdd={onQuickAdd}
+                onQuickRemove={onQuickRemove}
                 onInspectMedia={onInspectMedia}
               />
             )}
@@ -437,6 +442,7 @@ export function DiscoverView({
                 titleLanguage={titleLanguage}
                 blurAdultCovers={blurAdultCovers}
                 onQuickAdd={onQuickAdd}
+                onQuickRemove={onQuickRemove}
                 onInspectMedia={onInspectMedia}
               />
             )}
@@ -453,6 +459,7 @@ interface DiscoverGridProps {
   titleLanguage: TitleLanguage;
   blurAdultCovers: boolean;
   onQuickAdd: (media: MediaMetadata) => Promise<void>;
+  onQuickRemove: (entryId: string) => Promise<void>;
   onInspectMedia: (media: MediaMetadata) => void;
 }
 
@@ -462,6 +469,7 @@ function DiscoverGrid({
   titleLanguage,
   blurAdultCovers,
   onQuickAdd,
+  onQuickRemove,
   onInspectMedia,
 }: DiscoverGridProps) {
   return (
@@ -510,7 +518,9 @@ function DiscoverGrid({
 
               {/* Top-left release status + launch date */}
               <span
-                className={`on-cover pointer-events-none absolute top-2 left-2 max-w-[calc(100%-3.5rem)] truncate rounded-lg px-1.5 py-0.5 text-[9px] font-bold tracking-wide backdrop-blur-sm ${
+                className={`on-cover pointer-events-none absolute top-2 left-2 truncate whitespace-nowrap rounded-lg px-1.5 py-0.5 text-[9px] font-bold tracking-tight backdrop-blur-sm ${
+                  media.averageScore ? 'max-w-[calc(100%-3.5rem)]' : 'max-w-[calc(100%-1rem)]'
+                } ${
                   media.status === 'RELEASING'
                     ? 'bg-emerald-500/85 text-white'
                     : media.status === 'NOT_YET_RELEASED'
@@ -549,11 +559,18 @@ function DiscoverGrid({
 
               <button
                 type="button"
-                disabled={alreadyAdded}
-                onClick={() => void onQuickAdd(media)}
+                onClick={() =>
+                  void (alreadyAdded ? onQuickRemove(entryId) : onQuickAdd(media))
+                }
+                aria-label={
+                  alreadyAdded
+                    ? `Remover ${displayTitle} da estante`
+                    : `Adicionar ${displayTitle} à estante`
+                }
+                title={alreadyAdded ? 'Toque para remover da estante' : 'Adicionar à estante'}
                 className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition active:scale-[0.97] ${
                   alreadyAdded
-                    ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 cursor-default'
+                    ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300'
                     : 'shadow-sm hover:brightness-110'
                 }`}
                 style={

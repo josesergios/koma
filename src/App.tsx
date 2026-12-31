@@ -464,6 +464,7 @@ export function App() {
           titleLanguage={titleLanguage}
           blurAdultCovers={blurAdultCovers}
           onQuickAdd={handleQuickAdd}
+          onQuickRemove={handleDeleteEntry}
           onInspectMedia={(media) => setInspectedMedia(media)}
         />
       )}
@@ -505,6 +506,7 @@ export function App() {
           onClose={() => setInspectedMedia(null)}
           onCopyTitle={handleCopyTitle}
           onQuickAdd={handleQuickAdd}
+          onQuickRemove={handleDeleteEntry}
           onOpenEdit={(entry) => setQuickEditEntry(entry)}
           onSelectRelation={(rel) => void handleSelectRelation(rel)}
         />

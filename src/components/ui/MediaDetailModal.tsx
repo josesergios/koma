@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  CalendarClock,
+  CalendarDays,
   Check,
   Copy,
   ExternalLink,
@@ -11,9 +13,12 @@ import {
   SlidersHorizontal,
   Star,
   X,
+  Zap,
 } from 'lucide-react';
+import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
+import { fetchLatestMangaChapter, getKnownLatestReleasedUnit } from '../../services/latestRelease';
 import { resolveStremioDeepLink } from '../../services/stremio';
 import { getCachedSynopsisPt, translateSynopsisToPt } from '../../services/translate';
 import { makeEntryId, type LibraryEntry } from '../../types/library';
@@ -151,6 +156,26 @@ export function MediaDetailModal({
       setOpeningStremio(false);
     }
   };
+
+  const knownLatest = getKnownLatestReleasedUnit(media);
+  const [latestReleased, setLatestReleased] = useState<number | null>(knownLatest);
+
+  useEffect(() => {
+    setLatestReleased(knownLatest);
+    if (knownLatest !== null || media.type !== 'MANGA') return;
+
+    const controller = new AbortController();
+    fetchLatestMangaChapter(media, controller.signal).then((ch) => {
+      if (!controller.signal.aborted && ch !== null) {
+        setLatestReleased(ch);
+      }
+    });
+    return () => controller.abort();
+  }, [media, knownLatest]);
+
+  const launchDate = formatMediaLaunchDate(media.startDate);
+  const releaseSchedule = formatCardReleaseSchedule(media);
+  const unitShort = media.type === 'ANIME' ? 'Ep.' : 'Cap.';
 
   const safeCustomUrl = getSafeExternalHref(entry?.customUrl);
   const safeTrailerUrl = getSafeExternalHref(media.trailerUrl);
@@ -308,9 +333,55 @@ export function MediaDetailModal({
                 {media.averageScore}%
               </span>
             )}
-            <span className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
-              {unitsText}
-            </span>
+
+            {launchDate && (
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
+                <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                {media.status === 'NOT_YET_RELEASED'
+                  ? (releaseSchedule ?? `Estreia ${launchDate}`)
+                  : `Lançado em ${launchDate}`}
+              </span>
+            )}
+
+            {latestReleased !== null ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+                  backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                  color: 'var(--accent)',
+                }}
+              >
+                <Zap className="h-3.5 w-3.5" />
+                {media.status === 'FINISHED'
+                  ? unitsText
+                  : `Último lançado: ${unitShort} ${latestReleased}`}
+              </span>
+            ) : (
+              <span className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
+                {unitsText}
+              </span>
+            )}
+
+            {media.status === 'RELEASING' && releaseSchedule && (
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
+                <CalendarClock className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                {releaseSchedule}
+              </span>
+            )}
+
+            {entry?.status === 'COMPLETED' ? (
+              <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-400">
+                <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                {media.type === 'ANIME' ? 'Assistido' : 'Lido'}
+                {entry.progress > 0 ? ` (${unitShort} ${entry.progress})` : ''}
+              </span>
+            ) : entry && entry.progress > 0 ? (
+              <span className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 font-medium text-slate-300">
+                Seu progresso: {unitShort} {entry.progress}
+              </span>
+            ) : null}
+
             {entry?.rating && (
               <span
                 className="rounded-xl px-2.5 py-1 font-semibold"

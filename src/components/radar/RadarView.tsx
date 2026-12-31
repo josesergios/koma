@@ -67,67 +67,74 @@ export function RadarView({
 
   return (
     <section className="space-y-4">
-      <div>
-        <h2 className="font-display text-base font-bold text-white">Agenda de Lançamentos</h2>
-        <p className="mt-0.5 text-xs text-slate-400">
-          Dia, horário local e contagem regressiva do próximo episódio dos animes em andamento da sua
-          estante.
-        </p>
-      </div>
-
-      {/* Push Notification Banner */}
-      <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-[var(--bg-card)] p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div
-            className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)',
-              color: 'var(--accent)',
-            }}
-          >
-            {pushEnabled ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
-          </div>
-          <div>
-            <h3 className="font-display text-sm font-bold text-white">
-              Alertas de Lançamento (Web Push)
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-400">
-              {!pushSupported
-                ? 'Seu navegador não suporta Web Push. Instale o PWA no celular para receber alertas.'
-                : !isSignedIn
-                  ? 'Entre com sua conta Google para sincronizar e ativar alertas neste dispositivo.'
-                  : isDenied
-                    ? 'As notificações foram bloqueadas no navegador. Toque no ícone de ajustes à esquerda do endereço (josesergios.github.io) → Permissões → Notificações → Permitir e recarregue.'
-                    : pushEnabled
-                      ? 'Ativo neste dispositivo. Avisaremos quando novos episódios das obras em acompanhamento saírem.'
-                      : 'Ative para receber notificação no celular assim que sair um episódio novo.'}
-            </p>
-          </div>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-base font-bold text-white">Agenda de Lançamentos</h2>
+          <p className="mt-0.5 text-xs text-slate-400">
+            Horário local • Próximos episódios da sua estante
+          </p>
         </div>
 
-        {!isDenied && (
+        {pushEnabled && (
           <button
             type="button"
             onClick={onTogglePush}
-            disabled={!pushSupported || pushBusy}
-            className={`shrink-0 rounded-xl px-4 py-2.5 text-xs font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
-              pushEnabled
-                ? 'border border-white/15 bg-[var(--bg-app)] text-slate-200 hover:border-rose-500/40 hover:text-rose-200'
-                : 'shadow-md hover:brightness-110'
-            }`}
-            style={
-              !pushEnabled
-                ? {
-                    backgroundColor: 'var(--accent)',
-                    color: 'var(--accent-contrast)',
-                  }
-                : undefined
-            }
+            disabled={pushBusy}
+            title="Toque para desativar alertas neste dispositivo"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[var(--bg-card)] px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-rose-500/40 hover:text-rose-200 active:scale-95 disabled:opacity-50"
           >
-            {pushBusy ? 'Processando...' : pushEnabled ? 'Desativar' : 'Ativar alertas'}
+            <Bell className="h-3.5 w-3.5 text-slate-300" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>{pushBusy ? 'Aguarde...' : 'Alertas ativos'}</span>
           </button>
         )}
       </div>
+
+      {/* Push Notification Banner (only shown when alerts are not yet active) */}
+      {!pushEnabled && (
+        <div className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-[var(--bg-card)] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div
+              className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)',
+                color: 'var(--accent)',
+              }}
+            >
+              <BellOff className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-display text-sm font-bold text-white">
+                Alertas de Lançamento (Web Push)
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-400">
+                {!pushSupported
+                  ? 'Seu navegador não suporta Web Push. Instale o PWA no celular para receber alertas.'
+                  : !isSignedIn
+                    ? 'Entre com sua conta Google para sincronizar e ativar alertas neste dispositivo.'
+                    : isDenied
+                      ? 'As notificações foram bloqueadas no navegador. Toque no ícone de ajustes à esquerda do endereço (josesergios.github.io) → Permissões → Notificações → Permitir e recarregue.'
+                      : 'Ative para receber notificação no celular assim que sair um episódio novo.'}
+              </p>
+            </div>
+          </div>
+
+          {!isDenied && (
+            <button
+              type="button"
+              onClick={onTogglePush}
+              disabled={!pushSupported || pushBusy}
+              className="shrink-0 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-md transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: 'var(--accent-contrast)',
+              }}
+            >
+              {pushBusy ? 'Processando...' : 'Ativar alertas'}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Grouped Releases by Day */}
       {groupedReleases.length === 0 ? (
@@ -150,8 +157,7 @@ export function RadarView({
 
               <div className="space-y-2.5">
                 {group.items.map((item) => {
-                  const href =
-                    getSafeExternalHref(item.customUrl) ?? getSafeExternalHref(item.siteUrl);
+                  const href = getSafeExternalHref(item.customUrl);
                   return (
                     <article
                       key={item.entryId}

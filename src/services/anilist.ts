@@ -98,13 +98,21 @@ const DISCOVER_MEDIA_QUERY = `
   query DiscoverMedia(
     $type: MediaType
     $format_in: [MediaFormat]
+    $genre: String
     $sort: [MediaSort]
     $search: String
     $page: Int = 1
     $perPage: Int
   ) {
     Page(page: $page, perPage: $perPage) {
-      media(type: $type, format_in: $format_in, sort: $sort, search: $search, isAdult: false) {
+      media(
+        type: $type
+        format_in: $format_in
+        genre: $genre
+        sort: $sort
+        search: $search
+        isAdult: false
+      ) {
         ${MEDIA_CARD_FRAGMENT}
       }
     }
@@ -537,6 +545,7 @@ export async function fetchRankingMedia(
   sort: 'TRENDING_DESC' | 'POPULARITY_DESC',
   options: {
     formatFilter?: AnimeFormatFilter;
+    genre?: string | null;
     page?: number;
     perPage?: number;
     fetchImpl?: typeof fetch;
@@ -548,7 +557,8 @@ export async function fetchRankingMedia(
   const perPage = options.perPage ?? 20;
   const formatFilter = type === 'ANIME' ? (options.formatFilter ?? 'ALL') : 'ALL';
   const formatIn = getAniListFormatIn(formatFilter);
-  const cacheKey = `ranking:${type}:${formatFilter}:${sort}:p${page}:n${perPage}`;
+  const genreKey = options.genre && options.genre !== 'ALL' ? options.genre : 'ALL';
+  const cacheKey = `ranking:${type}:${formatFilter}:${genreKey}:${sort}:p${page}:n${perPage}`;
 
   if (useCache) {
     const cached = readListCache(cacheKey);
@@ -563,6 +573,9 @@ export async function fetchRankingMedia(
   };
   if (formatIn) {
     variables.format_in = formatIn;
+  }
+  if (genreKey !== 'ALL') {
+    variables.genre = genreKey;
   }
 
   try {

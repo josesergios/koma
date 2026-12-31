@@ -127,6 +127,7 @@ describe('AniList GraphQL service', () => {
 
     const movies = await fetchRankingMedia('ANIME', 'POPULARITY_DESC', {
       formatFilter: 'MOVIE',
+      genre: 'Fantasy',
       fetchImpl: movieFetch,
     });
 
@@ -138,8 +139,9 @@ describe('AniList GraphQL service', () => {
     ]);
 
     const body = JSON.parse(String(movieFetch.mock.calls[0][1]?.body)) as {
-      variables: { format_in?: string[] };
+      variables: { format_in?: string[]; genre?: string };
     };
     expect(body.variables.format_in).toEqual(['MOVIE']);
+    expect(body.variables.genre).toBe('Fantasy');
   });
 });

@@ -42,17 +42,22 @@ interface DiscoverViewProps {
 
 type DiscoverTab = 'seasonal' | 'anime' | 'manga';
 
-const SEASON_GENRES: Array<{ value: string; label: string }> = [
+const DISCOVER_GENRES: Array<{ value: string; label: string }> = [
   { value: 'ALL', label: 'Todos' },
   { value: 'Action', label: 'Ação' },
   { value: 'Adventure', label: 'Aventura' },
   { value: 'Comedy', label: 'Comédia' },
   { value: 'Drama', label: 'Drama' },
   { value: 'Fantasy', label: 'Fantasia' },
+  { value: 'Mystery', label: 'Mistério' },
+  { value: 'Psychological', label: 'Psicológico' },
   { value: 'Romance', label: 'Romance' },
   { value: 'Sci-Fi', label: 'Sci-Fi' },
   { value: 'Slice of Life', label: 'Slice of Life' },
   { value: 'Supernatural', label: 'Sobrenatural' },
+  { value: 'Sports', label: 'Esportes' },
+  { value: 'Horror', label: 'Terror' },
+  { value: 'Thriller', label: 'Suspense' },
 ];
 
 const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
@@ -105,6 +110,7 @@ export function DiscoverView({
   const [popularLoadingMore, setPopularLoadingMore] = useState(false);
 
   const [animeFormat, setAnimeFormat] = useState<AnimeFormatFilter>('ALL');
+  const [rankingGenre, setRankingGenre] = useState<string>('ALL');
 
   const [rankingsLoading, setRankingsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -169,12 +175,14 @@ export function DiscoverView({
     Promise.all([
       fetchRankingMedia(rankingType, 'TRENDING_DESC', {
         formatFilter,
+        genre: rankingGenre,
         page: 1,
         perPage: 20,
         signal: controller.signal,
       }),
       fetchRankingMedia(rankingType, 'POPULARITY_DESC', {
         formatFilter,
+        genre: rankingGenre,
         page: 1,
         perPage: 20,
         signal: controller.signal,
@@ -196,7 +204,7 @@ export function DiscoverView({
       });
 
     return () => controller.abort();
-  }, [tab, animeFormat, debouncedQuery, retryKey]);
+  }, [tab, animeFormat, rankingGenre, debouncedQuery, retryKey]);
 
   const appendUnique = (prev: MediaMetadata[], next: MediaMetadata[]): MediaMetadata[] => {
     const seen = new Set(prev.map((m) => m.id));
@@ -233,6 +241,7 @@ export function DiscoverView({
     try {
       const list = await fetchRankingMedia(rankingType, kind, {
         formatFilter,
+        genre: rankingGenre,
         page: nextPage,
         perPage: 20,
       });
@@ -454,8 +463,8 @@ export function DiscoverView({
           )}
 
           {/* Genre Filter Pills */}
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-            {SEASON_GENRES.map((g) => {
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+            {DISCOVER_GENRES.map((g) => {
               const active = seasonGenre === g.value;
               return (
                 <button
@@ -512,24 +521,56 @@ export function DiscoverView({
           )}
         </div>
       ) : (
-        <div className="space-y-6">
-          {tab === 'anime' && (
-            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-              {(
-                [
-                  { value: 'ALL', label: 'Todos' },
-                  { value: 'TV', label: 'TV' },
-                  { value: 'MOVIE', label: 'Filmes' },
-                  { value: 'OVA_ONA', label: 'OVA / ONA' },
-                ] as const
-              ).map((pill) => {
-                const active = animeFormat === pill.value;
+        <div className="space-y-5">
+          <div className="space-y-2.5">
+            {tab === 'anime' && (
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+                {(
+                  [
+                    { value: 'ALL', label: 'Todos' },
+                    { value: 'TV', label: 'TV' },
+                    { value: 'MOVIE', label: 'Filmes' },
+                    { value: 'OVA_ONA', label: 'OVA / ONA' },
+                  ] as const
+                ).map((pill) => {
+                  const active = animeFormat === pill.value;
+                  return (
+                    <button
+                      key={pill.value}
+                      type="button"
+                      onClick={() => setAnimeFormat(pill.value)}
+                      className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                        active
+                          ? ''
+                          : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                      }`}
+                      style={
+                        active
+                          ? {
+                              borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)',
+                              backgroundColor: 'color-mix(in srgb, var(--accent) 16%, transparent)',
+                              color: 'var(--accent)',
+                            }
+                          : undefined
+                      }
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Genre Filter Pills for Animes & Mangás */}
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+              {DISCOVER_GENRES.map((g) => {
+                const active = rankingGenre === g.value;
                 return (
                   <button
-                    key={pill.value}
+                    key={g.value}
                     type="button"
-                    onClick={() => setAnimeFormat(pill.value)}
-                    className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                    onClick={() => setRankingGenre(g.value)}
+                    className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${
                       active
                         ? ''
                         : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
@@ -544,96 +585,110 @@ export function DiscoverView({
                         : undefined
                     }
                   >
-                    {pill.label}
+                    {g.label}
                   </button>
                 );
               })}
             </div>
-          )}
-
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-              <h2 className="font-display text-sm font-bold text-white">
-                {tab === 'manga'
-                  ? 'Mangás em Alta'
-                  : animeFormat === 'MOVIE'
-                    ? 'Filmes em Alta'
-                    : animeFormat === 'TV'
-                      ? 'Animes de TV em Alta'
-                      : animeFormat === 'OVA_ONA'
-                        ? 'OVAs e ONAs em Alta'
-                        : 'Animes em Alta'}
-              </h2>
-            </div>
-            {rankingsLoading ? (
-              <SkeletonGrid count={6} />
-            ) : (
-              <>
-                <DiscoverGrid
-                  items={trending}
-                  libraryEntryIds={libraryEntryIds}
-                  titleLanguage={titleLanguage}
-                  blurAdultCovers={blurAdultCovers}
-                  onQuickAdd={onQuickAdd}
-                  onQuickRemove={onQuickRemove}
-                  onInspectMedia={onInspectMedia}
-                />
-                {trendingHasMore && (
-                  <button
-                    type="button"
-                    disabled={trendingLoadingMore}
-                    onClick={() => void handleLoadMoreRanking('TRENDING_DESC')}
-                    className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white active:scale-[0.99] disabled:opacity-50"
-                  >
-                    {trendingLoadingMore ? 'Carregando...' : 'Carregar mais em Alta'}
-                  </button>
-                )}
-              </>
-            )}
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-              <h2 className="font-display text-sm font-bold text-white">
-                {tab === 'manga'
-                  ? 'Mangás Populares'
-                  : animeFormat === 'MOVIE'
-                    ? 'Filmes Populares'
-                    : animeFormat === 'TV'
-                      ? 'Animes de TV Populares'
-                      : animeFormat === 'OVA_ONA'
-                        ? 'OVAs e ONAs Populares'
-                        : 'Animes Populares'}
-              </h2>
-            </div>
-            {rankingsLoading ? (
-              <SkeletonGrid count={6} />
-            ) : (
+          {(() => {
+            const genreLabel =
+              rankingGenre !== 'ALL'
+                ? DISCOVER_GENRES.find((g) => g.value === rankingGenre)?.label
+                : null;
+            const baseLabel =
+              tab === 'manga'
+                ? 'Mangás'
+                : animeFormat === 'MOVIE'
+                  ? 'Filmes'
+                  : animeFormat === 'TV'
+                    ? 'Animes de TV'
+                    : animeFormat === 'OVA_ONA'
+                      ? 'OVAs e ONAs'
+                      : 'Animes';
+            const titlePrefix = genreLabel ? `${baseLabel} • ${genreLabel}` : baseLabel;
+
+            return (
               <>
-                <DiscoverGrid
-                  items={popular}
-                  libraryEntryIds={libraryEntryIds}
-                  titleLanguage={titleLanguage}
-                  blurAdultCovers={blurAdultCovers}
-                  onQuickAdd={onQuickAdd}
-                  onQuickRemove={onQuickRemove}
-                  onInspectMedia={onInspectMedia}
-                />
-                {popularHasMore && (
-                  <button
-                    type="button"
-                    disabled={popularLoadingMore}
-                    onClick={() => void handleLoadMoreRanking('POPULARITY_DESC')}
-                    className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white active:scale-[0.99] disabled:opacity-50"
-                  >
-                    {popularLoadingMore ? 'Carregando...' : 'Carregar mais Populares'}
-                  </button>
-                )}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Flame className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                    <h2 className="font-display text-sm font-bold text-white">
+                      {titlePrefix} em Alta
+                    </h2>
+                  </div>
+                  {rankingsLoading ? (
+                    <SkeletonGrid count={6} />
+                  ) : trending.length === 0 ? (
+                    <p className="rounded-2xl border border-white/5 bg-[var(--bg-card)]/60 p-6 text-center text-xs text-slate-400">
+                      Nenhum resultado encontrado para esta combinação de filtros.
+                    </p>
+                  ) : (
+                    <>
+                      <DiscoverGrid
+                        items={trending}
+                        libraryEntryIds={libraryEntryIds}
+                        titleLanguage={titleLanguage}
+                        blurAdultCovers={blurAdultCovers}
+                        onQuickAdd={onQuickAdd}
+                        onQuickRemove={onQuickRemove}
+                        onInspectMedia={onInspectMedia}
+                      />
+                      {trendingHasMore && (
+                        <button
+                          type="button"
+                          disabled={trendingLoadingMore}
+                          onClick={() => void handleLoadMoreRanking('TRENDING_DESC')}
+                          className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white active:scale-[0.99] disabled:opacity-50"
+                        >
+                          {trendingLoadingMore ? 'Carregando...' : 'Carregar mais em Alta'}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                    <h2 className="font-display text-sm font-bold text-white">
+                      {titlePrefix} Populares
+                    </h2>
+                  </div>
+                  {rankingsLoading ? (
+                    <SkeletonGrid count={6} />
+                  ) : popular.length === 0 ? (
+                    <p className="rounded-2xl border border-white/5 bg-[var(--bg-card)]/60 p-6 text-center text-xs text-slate-400">
+                      Nenhum resultado popular encontrado para esta combinação.
+                    </p>
+                  ) : (
+                    <>
+                      <DiscoverGrid
+                        items={popular}
+                        libraryEntryIds={libraryEntryIds}
+                        titleLanguage={titleLanguage}
+                        blurAdultCovers={blurAdultCovers}
+                        onQuickAdd={onQuickAdd}
+                        onQuickRemove={onQuickRemove}
+                        onInspectMedia={onInspectMedia}
+                      />
+                      {popularHasMore && (
+                        <button
+                          type="button"
+                          disabled={popularLoadingMore}
+                          onClick={() => void handleLoadMoreRanking('POPULARITY_DESC')}
+                          className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white active:scale-[0.99] disabled:opacity-50"
+                        >
+                          {popularLoadingMore ? 'Carregando...' : 'Carregar mais Populares'}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </>
-            )}
-          </div>
+            );
+          })()}
         </div>
       )}
     </section>

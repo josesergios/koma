@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Check, Copy, EyeOff, Minus, Plus, Star, Trash2, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Check, Copy, EyeOff, Minus, Plus, Star, Trash2, X, Zap } from 'lucide-react';
 import { sanitizeCustomUrl } from '../../domain/urlSanitizer';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
+import { fetchLatestMangaChapter, getKnownLatestReleasedUnit } from '../../services/latestRelease';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
 import {
   getMediaTotalUnits,
@@ -57,24 +58,54 @@ export function EditEntryModal({
   const [copied, setCopied] = useState(false);
 
   const totalUnits = getMediaTotalUnits(media);
+  const knownLatest = getKnownLatestReleasedUnit(media);
+  const [latestReleased, setLatestReleased] = useState<number | null>(knownLatest);
+  const [loadingLatest, setLoadingLatest] = useState(false);
+
+  useEffect(() => {
+    setLatestReleased(knownLatest);
+    if (knownLatest !== null || !media || media.type !== 'MANGA') {
+      setLoadingLatest(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingLatest(true);
+    fetchLatestMangaChapter(media, controller.signal)
+      .then((ch) => {
+        if (!controller.signal.aborted && ch !== null) {
+          setLatestReleased(ch);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingLatest(false);
+      });
+
+    return () => controller.abort();
+  }, [media, knownLatest]);
+
   const unitLabel = entry.type === 'ANIME' ? 'Episódio atual' : 'Capítulo atual';
+  const unitShort = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
   const displayTitle = resolveMediaTitle(media, titleLanguage, `Obra #${entry.anilistId}`);
+  const sliderMax = latestReleased ?? totalUnits;
 
   const clampProgress = (val: number) => {
     const safe = Math.max(0, Math.floor(val));
     return totalUnits ? Math.min(safe, totalUnits) : safe;
   };
 
+  const applyProgress = (rawVal: number) => {
+    const next = clampProgress(rawVal);
+    setProgress(next);
+    if (totalUnits && next >= totalUnits) {
+      setStatus('COMPLETED');
+    } else if (status === 'PLANNING' && next > 0) {
+      setStatus('WATCHING');
+    }
+  };
+
   const adjustProgress = (delta: number) => {
-    setProgress((prev) => {
-      const next = clampProgress(prev + delta);
-      if (totalUnits && next >= totalUnits) {
-        setStatus('COMPLETED');
-      } else if (status === 'PLANNING' && next > 0) {
-        setStatus('WATCHING');
-      }
-      return next;
-    });
+    applyProgress(progress + delta);
   };
 
   const handleCopy = async () => {
@@ -224,16 +255,34 @@ export function EditEntryModal({
               </div>
             </div>
 
-            {/* Tactile Progress Stepper */}
-            <div>
-              <div className="flex items-center justify-between">
+            {/* Tactile Progress Stepper + Latest Released Picker */}
+            <div className="rounded-2xl border border-white/10 bg-[var(--bg-app)]/50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-300">{unitLabel}</span>
-                {totalUnits && (
+                {latestReleased !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => applyProgress(latestReleased)}
+                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition hover:brightness-110 active:scale-95"
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--accent) 50%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    <Zap className="h-3 w-3" />
+                    <span>
+                      Último lançado ({unitShort} {latestReleased})
+                    </span>
+                  </button>
+                ) : loadingLatest ? (
+                  <span className="text-[11px] text-slate-400">Buscando último...</span>
+                ) : totalUnits ? (
                   <span className="text-[11px] text-slate-400">Total: {totalUnits}</span>
-                )}
+                ) : null}
               </div>
 
-              <div className="mt-1.5 flex items-center gap-1.5">
+              <div className="mt-2.5 flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => adjustProgress(-5)}
@@ -260,7 +309,7 @@ export function EditEntryModal({
                   value={progress}
                   onChange={(e) => {
                     const val = Number.parseInt(e.target.value, 10);
-                    setProgress(Number.isNaN(val) ? 0 : clampProgress(val));
+                    applyProgress(Number.isNaN(val) ? 0 : val);
                   }}
                   className="h-11 w-full flex-1 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 text-center text-base font-bold text-white outline-none focus:border-white/30"
                 />
@@ -287,6 +336,29 @@ export function EditEntryModal({
                   +5
                 </button>
               </div>
+
+              {sliderMax !== null && sliderMax > 0 && (
+                <div className="mt-3">
+                  <input
+                    type="range"
+                    min={0}
+                    max={sliderMax}
+                    value={Math.min(progress, sliderMax)}
+                    onChange={(e) => applyProgress(Number.parseInt(e.target.value, 10))}
+                    aria-label={`Escolher ${unitLabel.toLowerCase()} até ${sliderMax}`}
+                    className="h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10"
+                    style={{ accentColor: 'var(--accent)' }}
+                  />
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>0</span>
+                    <span>
+                      {latestReleased !== null
+                        ? `Lançados: ${latestReleased}`
+                        : `Total: ${sliderMax}`}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Personal Rating 1..10 */}

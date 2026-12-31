@@ -75,4 +75,34 @@ describe('filterLibraryEntries', () => {
 
     expect(result).toEqual([]);
   });
+
+  it('keeps progress=0 entries out of WATCHING and groups them into PLANNING', () => {
+    const withUnstarted: LibraryEntry[] = [
+      ...SAMPLE_ENTRIES,
+      {
+        id: 'ANIME_5',
+        anilistId: 5,
+        type: 'ANIME',
+        status: 'WATCHING',
+        progress: 0,
+        isFavorite: false,
+        customUrl: null,
+        updatedAt: 4000,
+      },
+    ];
+
+    const watching = filterLibraryEntries(withUnstarted, {
+      type: 'ANIME',
+      status: 'WATCHING',
+      onlyFavorites: false,
+    });
+    expect(watching.map((e) => e.id)).toEqual(['ANIME_2', 'ANIME_1']);
+
+    const planning = filterLibraryEntries(withUnstarted, {
+      type: 'ALL',
+      status: 'PLANNING',
+      onlyFavorites: false,
+    });
+    expect(planning.map((e) => e.id)).toEqual(['ANIME_5', 'MANGA_4']);
+  });
 });

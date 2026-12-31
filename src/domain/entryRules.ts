@@ -54,7 +54,7 @@ export function getBehindEpisodeCount(
   entry: Pick<LibraryEntry, 'type' | 'status' | 'progress'>,
   media: Pick<MediaMetadata, 'status' | 'episodes' | 'nextAiringEpisode'> | null | undefined
 ): number {
-  if (!media || entry.type !== 'ANIME' || entry.status !== 'WATCHING') {
+  if (!media || entry.type !== 'ANIME' || entry.status !== 'WATCHING' || entry.progress <= 0) {
     return 0;
   }
 

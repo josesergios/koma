@@ -22,8 +22,19 @@ export function filterLibraryEntries(
       if (filters.type !== 'ALL' && entry.type !== filters.type) {
         return false;
       }
-      if (filters.status !== 'ALL' && entry.status !== filters.status) {
-        return false;
+      if (filters.status !== 'ALL') {
+        if (filters.status === 'WATCHING') {
+          if (entry.status !== 'WATCHING' || entry.progress <= 0) {
+            return false;
+          }
+        } else if (filters.status === 'PLANNING') {
+          const isUnstartedWatching = entry.status === 'WATCHING' && entry.progress === 0;
+          if (entry.status !== 'PLANNING' && !isUnstartedWatching) {
+            return false;
+          }
+        } else if (entry.status !== filters.status) {
+          return false;
+        }
       }
       if (filters.onlyFavorites && !entry.isFavorite) {
         return false;

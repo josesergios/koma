@@ -97,5 +97,16 @@ describe('getBehindEpisodeCount', () => {
         }
       )
     ).toBe(0);
+
+    expect(
+      getBehindEpisodeCount(
+        { type: 'ANIME', status: 'WATCHING', progress: 0 },
+        {
+          status: 'RELEASING',
+          episodes: 24,
+          nextAiringEpisode: { episode: 14, airingAt: 0, timeUntilAiring: 0 },
+        }
+      )
+    ).toBe(0);
   });
 });

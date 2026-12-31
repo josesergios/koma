@@ -342,16 +342,9 @@ export function App() {
   const handleQuickAdd = async (
     media: Pick<MediaMetadata, 'id' | 'type' | 'title'> & { status?: MediaReleaseStatus }
   ) => {
-    const initialStatus: EntryStatus =
-      media.status === 'NOT_YET_RELEASED' ? 'PLANNING' : 'WATCHING';
     try {
-      await addFromMedia(media, initialStatus);
-      pushToast(
-        initialStatus === 'PLANNING'
-          ? `${media.title} adicionado em Na fila!`
-          : `${media.title} adicionado à estante!`,
-        'success'
-      );
+      await addFromMedia(media, 'PLANNING');
+      pushToast(`${media.title} adicionado em Na fila!`, 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Erro ao adicionar obra.', 'error');
     }

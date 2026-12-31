@@ -10,10 +10,12 @@ import {
   RefreshCw,
   Smartphone,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { parseBackupJson, serializeBackup } from '../../domain/backup';
+import { getGenreLabelPt } from '../../domain/genres';
 import { computeLibraryStats } from '../../domain/stats';
 import {
   THEMES,
@@ -445,7 +447,8 @@ export function SettingsModal({
                         key={g.genre}
                         className="rounded-full border border-white/10 bg-[var(--bg-app)] px-3 py-1 text-xs font-medium text-slate-200"
                       >
-                        {g.genre} <span className="text-slate-400">({g.count})</span>
+                        {getGenreLabelPt(g.genre)}{' '}
+                        <span className="text-slate-400">({g.count})</span>
                       </span>
                     ))}
                   </div>
@@ -505,6 +508,33 @@ export function SettingsModal({
                     </span>
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cacheKeys = [
+                      'koma:media-cache:v6',
+                      'koma:list-cache:v4',
+                      'koma:manga-latest:v1',
+                      'koma:synopsis-pt:v1',
+                      'koma:stremio-imdb:v1',
+                      'koma:news-cache:v1',
+                    ];
+                    for (const key of cacheKeys) {
+                      try {
+                        localStorage.removeItem(key);
+                      } catch {
+                        // ignore storage errors
+                      }
+                    }
+                    onRefreshMetadata();
+                    onNotify('Cache local limpo! Sua estante e preferências foram mantidas.', 'success');
+                  }}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-[var(--bg-app)] py-2.5 text-xs font-medium text-slate-400 transition hover:border-white/25 hover:text-slate-200"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Limpar cache local</span>
+                </button>
               </div>
             </>
           )}

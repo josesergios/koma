@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
 import { makeEntryId } from '../../types/library';
@@ -44,6 +45,17 @@ export function DiscoverGrid({
   onQuickRemove,
   onInspectMedia,
 }: DiscoverGridProps) {
+  const [brokenCovers, setBrokenCovers] = useState<Set<string>>(() => new Set());
+
+  const markCoverBroken = (url: string) => {
+    setBrokenCovers((prev) => {
+      if (prev.has(url)) return prev;
+      const next = new Set(prev);
+      next.add(url);
+      return next;
+    });
+  };
+
   return (
     <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
       {items.map((media) => {
@@ -55,6 +67,7 @@ export function DiscoverGrid({
         const launchDate = formatMediaLaunchDate(media.startDate);
         const isSensitive = isSensitiveMedia(media);
         const shouldBlur = blurAdultCovers && isSensitive;
+        const showCover = Boolean(media.coverImage && !brokenCovers.has(media.coverImage));
         const formatTag =
           media.type === 'ANIME' && media.format && media.format !== 'TV' && media.format !== 'TV_SHORT'
             ? getAnimeFormatLabel(media.format)
@@ -83,15 +96,20 @@ export function DiscoverGrid({
                 aria-label={`Ver detalhes de ${displayTitle}`}
                 className="block h-full w-full text-left focus:outline-none"
               >
-                {media.coverImage && (
+                {showCover && media.coverImage ? (
                   <img
                     src={media.coverImage}
                     alt={displayTitle}
                     loading="lazy"
+                    onError={() => markCoverBroken(media.coverImage)}
                     className={`h-full w-full object-cover transition duration-300 ${
                       shouldBlur ? 'blur-xl scale-110' : 'group-hover:scale-[1.03]'
                     }`}
                   />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-white/5 p-3 text-center text-xs text-slate-400">
+                    {displayTitle}
+                  </div>
                 )}
               </button>
 

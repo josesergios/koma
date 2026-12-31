@@ -300,11 +300,25 @@ export function NewsView({ onNotify }: NewsViewProps) {
         <div className="rounded-3xl border border-dashed border-white/10 bg-[var(--bg-card)]/60 px-6 py-12 text-center">
           <Newspaper className="mx-auto h-8 w-8 text-slate-500" />
           <p className="mt-3 font-display text-sm font-semibold text-white">
-            Nenhuma notícia disponível nesta fonte
+            {searchQuery.trim()
+              ? `Nenhuma notícia encontrada para "${searchQuery.trim()}"`
+              : 'Nenhuma notícia disponível nesta fonte'}
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Tente selecionar &ldquo;Todas&rdquo; ou toque em Atualizar em alguns instantes.
+            {searchQuery.trim()
+              ? 'Tente outro termo ou limpe a busca para ver todas as matérias.'
+              : 'Tente selecionar "Todas" ou toque em Atualizar em alguns instantes.'}
           </p>
+          {searchQuery.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[var(--bg-card)] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/30 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+              Limpar busca
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-3">

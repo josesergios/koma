@@ -59,7 +59,10 @@ export function selectNotificationsToSend(params: {
   const seenInRun = new Set<string>();
 
   for (const entry of params.entries) {
-    if (entry.type !== 'ANIME' || entry.status !== 'WATCHING') {
+    if (entry.type !== 'ANIME') {
+      continue;
+    }
+    if (entry.status !== 'WATCHING' && entry.status !== 'PLANNING') {
       continue;
     }
 
@@ -67,19 +70,29 @@ export function selectNotificationsToSend(params: {
     if (!matchingReleases) continue;
 
     for (const rel of matchingReleases) {
+      // Queued / upcoming anime only trigger a premiere notification on Episode 1
+      if (entry.status === 'PLANNING' && rel.episode !== 1) {
+        continue;
+      }
+
       const logId = makeNotificationLogId(entry.userId, entry.anilistId, rel.episode);
       if (params.sentLogIds.has(logId) || seenInRun.has(logId)) {
         continue;
       }
       seenInRun.add(logId);
 
+      const isPremiereAlert = entry.status === 'PLANNING' && rel.episode === 1;
       dispatches.push({
         logId,
         userId: entry.userId,
         anilistId: entry.anilistId,
         episode: rel.episode,
-        title: `${rel.title} — Ep. ${rel.episode}`,
-        body: `O episódio ${rel.episode} de ${rel.title} acabou de sair!`,
+        title: isPremiereAlert
+          ? `Estreou! — ${rel.title}`
+          : `${rel.title} — Ep. ${rel.episode}`,
+        body: isPremiereAlert
+          ? `O episódio 1 de ${rel.title} acabou de estrear!`
+          : `O episódio ${rel.episode} de ${rel.title} acabou de sair!`,
         url: entry.customUrl || rel.siteUrl || './',
       });
     }

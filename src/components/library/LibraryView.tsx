@@ -62,13 +62,16 @@ const TYPE_PILLS: Array<{ value: MediaType | 'ALL'; label: string }> = [
   { value: 'MANGA', label: 'Mangá' },
 ];
 
-type SpecialStatus = 'NONE' | 'BEHIND' | 'NOT_STARTED';
+type SpecialStatus = 'NONE' | 'BEHIND' | 'NOT_STARTED' | 'UPCOMING';
 
-const STATUS_PILLS: Array<{ value: EntryStatus | 'ALL' | 'BEHIND' | 'NOT_STARTED'; label: string }> = [
+const STATUS_PILLS: Array<{
+  value: EntryStatus | 'ALL' | 'BEHIND' | 'NOT_STARTED' | 'UPCOMING';
+  label: string;
+}> = [
   { value: 'WATCHING', label: 'Acompanhando' },
   { value: 'BEHIND', label: 'Atrasados' },
   { value: 'NOT_STARTED', label: 'Não iniciados' },
-  { value: 'PLANNING', label: 'Na fila' },
+  { value: 'UPCOMING', label: 'Em breve' },
   { value: 'PAUSED', label: 'Pausado' },
   { value: 'COMPLETED', label: 'Concluído' },
   { value: 'ALL', label: 'Todos' },
@@ -147,9 +150,20 @@ export function LibraryView({
   const notStartedTotalCount = useMemo(
     () =>
       filterLibraryEntries(entries, { ...filters, status: 'ALL' }).filter(
-        (e) => e.progress === 0 && e.status !== 'COMPLETED'
+        (e) =>
+          e.progress === 0 &&
+          e.status !== 'COMPLETED' &&
+          mediaMap.get(e.anilistId)?.status !== 'NOT_YET_RELEASED'
       ).length,
-    [entries, filters]
+    [entries, filters, mediaMap]
+  );
+
+  const upcomingTotalCount = useMemo(
+    () =>
+      filterLibraryEntries(entries, { ...filters, status: 'ALL' }).filter(
+        (e) => mediaMap.get(e.anilistId)?.status === 'NOT_YET_RELEASED'
+      ).length,
+    [entries, filters, mediaMap]
   );
 
   const filtered = useMemo(() => {
@@ -160,9 +174,16 @@ export function LibraryView({
           )
         : specialStatus === 'NOT_STARTED'
           ? filterLibraryEntries(entries, { ...filters, status: 'ALL' }).filter(
-              (entry) => entry.progress === 0 && entry.status !== 'COMPLETED'
+              (entry) =>
+                entry.progress === 0 &&
+                entry.status !== 'COMPLETED' &&
+                mediaMap.get(entry.anilistId)?.status !== 'NOT_YET_RELEASED'
             )
-          : filterLibraryEntries(entries, filters);
+          : specialStatus === 'UPCOMING'
+            ? filterLibraryEntries(entries, { ...filters, status: 'ALL' }).filter(
+                (entry) => mediaMap.get(entry.anilistId)?.status === 'NOT_YET_RELEASED'
+              )
+            : filterLibraryEntries(entries, filters);
 
     const byRelease =
       releaseFilter === 'ALL'
@@ -397,21 +418,23 @@ export function LibraryView({
             </button>
           </div>
 
-          {/* Status + Behind + Not Started Pills */}
+          {/* Status + Behind + Not Started + Upcoming Pills */}
           <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
             {STATUS_PILLS.map((pill) => {
               const active =
-                pill.value === 'BEHIND'
-                  ? specialStatus === 'BEHIND'
-                  : pill.value === 'NOT_STARTED'
-                    ? specialStatus === 'NOT_STARTED'
-                    : specialStatus === 'NONE' && filters.status === pill.value;
+                pill.value === 'BEHIND' || pill.value === 'NOT_STARTED' || pill.value === 'UPCOMING'
+                  ? specialStatus === pill.value
+                  : specialStatus === 'NONE' && filters.status === pill.value;
               return (
                 <button
                   key={pill.value}
                   type="button"
                   onClick={() => {
-                    if (pill.value === 'BEHIND' || pill.value === 'NOT_STARTED') {
+                    if (
+                      pill.value === 'BEHIND' ||
+                      pill.value === 'NOT_STARTED' ||
+                      pill.value === 'UPCOMING'
+                    ) {
                       setSpecialStatus(pill.value);
                     } else {
                       setSpecialStatus('NONE');
@@ -442,6 +465,11 @@ export function LibraryView({
                   {pill.value === 'NOT_STARTED' && notStartedTotalCount > 0 && (
                     <span className="rounded-full bg-white/10 px-1.5 py-0.2 text-[10px] font-bold text-slate-300">
                       {notStartedTotalCount}
+                    </span>
+                  )}
+                  {pill.value === 'UPCOMING' && upcomingTotalCount > 0 && (
+                    <span className="rounded-full bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-bold text-amber-400">
+                      {upcomingTotalCount}
                     </span>
                   )}
                 </button>
@@ -539,7 +567,9 @@ export function LibraryView({
                 ? 'Você está em dia com todos os animes!'
                 : specialStatus === 'NOT_STARTED'
                   ? 'Nenhuma obra não iniciada'
-                  : 'Nenhuma obra encontrada neste filtro'}
+                  : specialStatus === 'UPCOMING'
+                    ? 'Nenhuma obra aguardando estreia'
+                    : 'Nenhuma obra encontrada neste filtro'}
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {entries.length === 0
@@ -547,8 +577,10 @@ export function LibraryView({
               : specialStatus === 'BEHIND'
                 ? 'Quando sair um episódio novo que você ainda não marcou, ele aparecerá aqui.'
                 : specialStatus === 'NOT_STARTED'
-                  ? 'Obras com 0 episódios ou capítulos marcados aparecem aqui.'
-                  : 'Tente alterar o status ou o filtro de favoritos.'}
+                  ? 'Obras já lançadas com 0 episódios ou capítulos marcados aparecem aqui.'
+                  : specialStatus === 'UPCOMING'
+                    ? 'Animes futuros adicionados à sua estante aparecerão aqui — e avisaremos quando estrearem!'
+                    : 'Tente alterar o status ou o filtro de favoritos.'}
           </p>
           {entries.length === 0 && (
             <button

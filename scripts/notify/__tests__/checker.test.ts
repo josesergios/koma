@@ -100,4 +100,39 @@ describe('notification release checker', () => {
     expect(isExpiredSubscriptionError({ statusCode: 500 })).toBe(false);
     expect(isExpiredSubscriptionError(null)).toBe(false);
   });
+
+  it('notifies PLANNING anime users only on Episode 1 premiere', () => {
+    const planningEntries: WatchedAnimeRecord[] = [
+      { userId: 'user-p', anilistId: 999, type: 'ANIME', status: 'PLANNING' },
+    ];
+    const ep1AndEp2: ReleasedEpisode[] = [
+      {
+        anilistId: 999,
+        title: 'Novo Anime',
+        episode: 1,
+        airingAtSec: nowSec - 10 * 60,
+        siteUrl: 'https://anilist.co/anime/999',
+      },
+      {
+        anilistId: 999,
+        title: 'Novo Anime',
+        episode: 2,
+        airingAtSec: nowSec - 5 * 60,
+        siteUrl: 'https://anilist.co/anime/999',
+      },
+    ];
+
+    const dispatches = selectNotificationsToSend({
+      entries: planningEntries,
+      releases: ep1AndEp2,
+      sentLogIds: new Set(),
+      nowSec,
+    });
+
+    expect(dispatches).toHaveLength(1);
+    expect(dispatches[0]).toMatchObject({
+      episode: 1,
+      title: 'Estreou! — Novo Anime',
+    });
+  });
 });

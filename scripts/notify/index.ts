@@ -34,15 +34,22 @@ async function main() {
   const nowSec = Math.floor(Date.now() / 1000);
   const windowStartSec = nowSec - DEFAULT_WINDOW_SEC;
 
-  // 1. Fetch all active WATCHING ANIME entries across users
-  const entriesSnap = await db
-    .collectionGroup('entries')
-    .where('type', '==', 'ANIME')
-    .where('status', '==', 'WATCHING')
-    .get();
+  // 1. Fetch all active WATCHING and PLANNING ANIME entries across users
+  const [watchingSnap, planningSnap] = await Promise.all([
+    db
+      .collectionGroup('entries')
+      .where('type', '==', 'ANIME')
+      .where('status', '==', 'WATCHING')
+      .get(),
+    db
+      .collectionGroup('entries')
+      .where('type', '==', 'ANIME')
+      .where('status', '==', 'PLANNING')
+      .get(),
+  ]);
 
   const watchedEntries: WatchedAnimeRecord[] = [];
-  for (const docSnap of entriesSnap.docs) {
+  for (const docSnap of [...watchingSnap.docs, ...planningSnap.docs]) {
     const userId = docSnap.ref.parent.parent?.id;
     if (!userId) continue;
     const data = docSnap.data();

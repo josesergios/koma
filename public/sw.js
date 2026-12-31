@@ -35,8 +35,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always fetch manifest.json network-first so PWA install checks never see stale cache
-  if (url.pathname.endsWith('/manifest.json')) {
+  // Always fetch manifest.json and news.json network-first
+  if (url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/news.json')) {
     event.respondWith(
       fetch(request)
         .then((response) => {

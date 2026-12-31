@@ -1,9 +1,18 @@
 import type { ReactNode } from 'react';
-import { BookMarked, CalendarClock, Compass, Download, LogIn, LogOut, Sliders } from 'lucide-react';
+import {
+  BookMarked,
+  CalendarClock,
+  Compass,
+  Download,
+  LogIn,
+  LogOut,
+  Newspaper,
+  Sliders,
+} from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { ToastItem } from '../../hooks/useToast';
 
-export type ActiveTab = 'library' | 'radar' | 'discover';
+export type ActiveTab = 'library' | 'radar' | 'discover' | 'news';
 
 interface AppShellProps {
   activeTab: ActiveTab;
@@ -190,7 +199,7 @@ export function AppShell({
         aria-label="Navegação principal"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[var(--bg-app)]/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="mx-auto grid max-w-2xl grid-cols-3 px-2 py-2">
+        <div className="mx-auto grid max-w-2xl grid-cols-4 px-2 py-2">
           <NavButton
             active={activeTab === 'library'}
             onClick={() => onTabChange('library')}
@@ -209,6 +218,12 @@ export function AppShell({
             onClick={() => onTabChange('discover')}
             icon={<Compass className="h-5 w-5" />}
             label="Descobrir"
+          />
+          <NavButton
+            active={activeTab === 'news'}
+            onClick={() => onTabChange('news')}
+            icon={<Newspaper className="h-5 w-5" />}
+            label="Notícias"
           />
         </div>
       </nav>

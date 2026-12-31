@@ -4,6 +4,7 @@ import { AppShell, type ActiveTab } from './components/layout/AppShell';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { EditEntryModal } from './components/library/EditEntryModal';
 import { LibraryView } from './components/library/LibraryView';
+import { NewsView } from './components/news/NewsView';
 import { RadarView } from './components/radar/RadarView';
 import { MediaDetailModal } from './components/ui/MediaDetailModal';
 import { buildRadarReleases } from './domain/schedule';
@@ -468,6 +469,8 @@ export function App() {
           onInspectMedia={(media) => setInspectedMedia(media)}
         />
       )}
+
+      {activeTab === 'news' && <NewsView />}
 
       {settingsOpen && (
         <SettingsModal

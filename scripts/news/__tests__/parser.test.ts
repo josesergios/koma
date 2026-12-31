@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { decodeHtmlEntities, parseRssItems } from '../parser';
+
+describe('news RSS parser', () => {
+  it('parses RSS items, decodes HTML entities, extracts images, and skips unsafe URLs', () => {
+    const sampleXml = `
+      <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+        <channel>
+          <item>
+            <title><![CDATA[Frieren 2&#170; Temporada ganha trailer &amp; data!]]></title>
+            <link>https://www.intoxianime.com/2026/12/frieren-s2/</link>
+            <pubDate>Thu, 31 Dec 2026 12:00:00 +0000</pubDate>
+            <description><![CDATA[<p>Novo trailer revelado hoje.</p><img src="https://cdn.example.com/frieren.jpg" />]]></description>
+          </item>
+          <item>
+            <title>Malicious Item</title>
+            <link>javascript:alert(1)</link>
+            <description>Should be ignored</description>
+          </item>
+        </channel>
+      </rss>
+    `;
+
+    const items = parseRssItems(sampleXml, 'IntoxiAnime', 'intoxianime', 10);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      title: 'Frieren 2ª Temporada ganha trailer & data!',
+      summary: 'Novo trailer revelado hoje.',
+      url: 'https://www.intoxianime.com/2026/12/frieren-s2/',
+      image: 'https://cdn.example.com/frieren.jpg',
+      source: 'IntoxiAnime',
+      sourceId: 'intoxianime',
+    });
+  });
+
+  it('decodes named and numeric entities cleanly', () => {
+    expect(decodeHtmlEntities('A &amp; B &#8211; &ldquo;Teste&rdquo;')).toBe('A & B – “Teste”');
+  });
+});

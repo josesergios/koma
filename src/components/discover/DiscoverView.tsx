@@ -80,10 +80,21 @@ export function DiscoverView({
   const [seasonPickerOpen, setSeasonPickerOpen] = useState(false);
   const [seasonGenre, setSeasonGenre] = useState<string>('ALL');
   const [seasonalItems, setSeasonalItems] = useState<MediaMetadata[]>([]);
+  const [seasonalPage, setSeasonalPage] = useState(1);
+  const [seasonalHasMore, setSeasonalHasMore] = useState(false);
   const [seasonalLoading, setSeasonalLoading] = useState(true);
+  const [seasonalLoadingMore, setSeasonalLoadingMore] = useState(false);
 
   const [trending, setTrending] = useState<MediaMetadata[]>([]);
+  const [trendingPage, setTrendingPage] = useState(1);
+  const [trendingHasMore, setTrendingHasMore] = useState(false);
+  const [trendingLoadingMore, setTrendingLoadingMore] = useState(false);
+
   const [popular, setPopular] = useState<MediaMetadata[]>([]);
+  const [popularPage, setPopularPage] = useState(1);
+  const [popularHasMore, setPopularHasMore] = useState(false);
+  const [popularLoadingMore, setPopularLoadingMore] = useState(false);
+
   const [rankingsLoading, setRankingsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
@@ -108,15 +119,20 @@ export function DiscoverView({
     if (tab !== 'seasonal' || debouncedQuery) return;
     const controller = new AbortController();
     setSeasonalLoading(true);
+    setSeasonalPage(1);
     setError(null);
 
     fetchSeasonalAnime(seasonSel.season, seasonSel.year, {
       genre: seasonGenre,
+      page: 1,
       perPage: 24,
       signal: controller.signal,
     })
       .then((list) => {
-        if (!controller.signal.aborted) setSeasonalItems(list);
+        if (!controller.signal.aborted) {
+          setSeasonalItems(list);
+          setSeasonalHasMore(list.length >= 24);
+        }
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -134,16 +150,28 @@ export function DiscoverView({
     const rankingType: MediaType = tab === 'manga' ? 'MANGA' : 'ANIME';
     const controller = new AbortController();
     setRankingsLoading(true);
+    setTrendingPage(1);
+    setPopularPage(1);
     setError(null);
 
     Promise.all([
-      fetchRankingMedia(rankingType, 'TRENDING_DESC', { perPage: 9, signal: controller.signal }),
-      fetchRankingMedia(rankingType, 'POPULARITY_DESC', { perPage: 9, signal: controller.signal }),
+      fetchRankingMedia(rankingType, 'TRENDING_DESC', {
+        page: 1,
+        perPage: 20,
+        signal: controller.signal,
+      }),
+      fetchRankingMedia(rankingType, 'POPULARITY_DESC', {
+        page: 1,
+        perPage: 20,
+        signal: controller.signal,
+      }),
     ])
       .then(([trendingList, popularList]) => {
         if (controller.signal.aborted) return;
         setTrending(trendingList);
+        setTrendingHasMore(trendingList.length >= 20);
         setPopular(popularList);
+        setPopularHasMore(popularList.length >= 20);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -155,6 +183,56 @@ export function DiscoverView({
 
     return () => controller.abort();
   }, [tab, debouncedQuery, retryKey]);
+
+  const appendUnique = (prev: MediaMetadata[], next: MediaMetadata[]): MediaMetadata[] => {
+    const seen = new Set(prev.map((m) => m.id));
+    return [...prev, ...next.filter((m) => !seen.has(m.id))];
+  };
+
+  const handleLoadMoreSeasonal = async () => {
+    const nextPage = seasonalPage + 1;
+    setSeasonalLoadingMore(true);
+    try {
+      const list = await fetchSeasonalAnime(seasonSel.season, seasonSel.year, {
+        genre: seasonGenre,
+        page: nextPage,
+        perPage: 24,
+      });
+      setSeasonalItems((prev) => appendUnique(prev, list));
+      setSeasonalPage(nextPage);
+      setSeasonalHasMore(list.length >= 24);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao carregar mais animes.');
+    } finally {
+      setSeasonalLoadingMore(false);
+    }
+  };
+
+  const handleLoadMoreRanking = async (kind: 'TRENDING_DESC' | 'POPULARITY_DESC') => {
+    const rankingType: MediaType = tab === 'manga' ? 'MANGA' : 'ANIME';
+    const isTrending = kind === 'TRENDING_DESC';
+    const nextPage = (isTrending ? trendingPage : popularPage) + 1;
+    if (isTrending) setTrendingLoadingMore(true);
+    else setPopularLoadingMore(true);
+
+    try {
+      const list = await fetchRankingMedia(rankingType, kind, { page: nextPage, perPage: 20 });
+      if (isTrending) {
+        setTrending((prev) => appendUnique(prev, list));
+        setTrendingPage(nextPage);
+        setTrendingHasMore(list.length >= 20);
+      } else {
+        setPopular((prev) => appendUnique(prev, list));
+        setPopularPage(nextPage);
+        setPopularHasMore(list.length >= 20);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao carregar mais resultados.');
+    } finally {
+      if (isTrending) setTrendingLoadingMore(false);
+      else setPopularLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (!debouncedQuery) {
@@ -391,15 +469,27 @@ export function DiscoverView({
               Nenhum anime encontrado para este filtro na temporada.
             </p>
           ) : (
-            <DiscoverGrid
-              items={seasonalItems}
-              libraryEntryIds={libraryEntryIds}
-              titleLanguage={titleLanguage}
-              blurAdultCovers={blurAdultCovers}
-              onQuickAdd={onQuickAdd}
-              onQuickRemove={onQuickRemove}
-              onInspectMedia={onInspectMedia}
-            />
+            <>
+              <DiscoverGrid
+                items={seasonalItems}
+                libraryEntryIds={libraryEntryIds}
+                titleLanguage={titleLanguage}
+                blurAdultCovers={blurAdultCovers}
+                onQuickAdd={onQuickAdd}
+                onQuickRemove={onQuickRemove}
+                onInspectMedia={onInspectMedia}
+              />
+              {seasonalHasMore && (
+                <button
+                  type="button"
+                  disabled={seasonalLoadingMore}
+                  onClick={() => void handleLoadMoreSeasonal()}
+                  className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white active:scale-[0.99] disabled:opacity-50"
+                >
+                  {seasonalLoadingMore ? 'Carregando...' : 'Carregar mais da temporada'}
+                </button>
+              )}
+            </>
           )}
         </div>
       ) : (
@@ -414,15 +504,27 @@ export function DiscoverView({
             {rankingsLoading ? (
               <SkeletonGrid count={6} />
             ) : (
-              <DiscoverGrid
-                items={trending}
-                libraryEntryIds={libraryEntryIds}
-                titleLanguage={titleLanguage}
-                blurAdultCovers={blurAdultCovers}
-                onQuickAdd={onQuickAdd}
-                onQuickRemove={onQuickRemove}
-                onInspectMedia={onInspectMedia}
-              />
+              <>
+                <DiscoverGrid
+                  items={trending}
+                  libraryEntryIds={libraryEntryIds}
+                  titleLanguage={titleLanguage}
+                  blurAdultCovers={blurAdultCovers}
+                  onQuickAdd={onQuickAdd}
+                  onQuickRemove={onQuickRemove}
+                  onInspectMedia={onInspectMedia}
+                />
+                {trendingHasMore && (
+                  <button
+                    type="button"
+                    disabled={trendingLoadingMore}
+                    onClick={() => void handleLoadMoreRanking('TRENDING_DESC')}
+                    className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white active:scale-[0.99] disabled:opacity-50"
+                  >
+                    {trendingLoadingMore ? 'Carregando...' : 'Carregar mais em Alta'}
+                  </button>
+                )}
+              </>
             )}
           </div>
 
@@ -436,15 +538,27 @@ export function DiscoverView({
             {rankingsLoading ? (
               <SkeletonGrid count={6} />
             ) : (
-              <DiscoverGrid
-                items={popular}
-                libraryEntryIds={libraryEntryIds}
-                titleLanguage={titleLanguage}
-                blurAdultCovers={blurAdultCovers}
-                onQuickAdd={onQuickAdd}
-                onQuickRemove={onQuickRemove}
-                onInspectMedia={onInspectMedia}
-              />
+              <>
+                <DiscoverGrid
+                  items={popular}
+                  libraryEntryIds={libraryEntryIds}
+                  titleLanguage={titleLanguage}
+                  blurAdultCovers={blurAdultCovers}
+                  onQuickAdd={onQuickAdd}
+                  onQuickRemove={onQuickRemove}
+                  onInspectMedia={onInspectMedia}
+                />
+                {popularHasMore && (
+                  <button
+                    type="button"
+                    disabled={popularLoadingMore}
+                    onClick={() => void handleLoadMoreRanking('POPULARITY_DESC')}
+                    className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-2.5 text-xs font-semibold text-slate-200 transition hover:border-white/25 hover:text-white active:scale-[0.99] disabled:opacity-50"
+                  >
+                    {popularLoadingMore ? 'Carregando...' : 'Carregar mais Populares'}
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

@@ -85,8 +85,8 @@ const BATCH_MEDIA_QUERY = `
 `;
 
 const DISCOVER_MEDIA_QUERY = `
-  query DiscoverMedia($type: MediaType, $sort: [MediaSort], $search: String, $perPage: Int) {
-    Page(page: 1, perPage: $perPage) {
+  query DiscoverMedia($type: MediaType, $sort: [MediaSort], $search: String, $page: Int = 1, $perPage: Int) {
+    Page(page: $page, perPage: $perPage) {
       media(type: $type, sort: $sort, search: $search, isAdult: false) {
         ${MEDIA_CARD_FRAGMENT}
       }
@@ -95,8 +95,8 @@ const DISCOVER_MEDIA_QUERY = `
 `;
 
 const SEASONAL_ANIME_QUERY = `
-  query SeasonalAnime($season: MediaSeason, $seasonYear: Int, $genre: String, $perPage: Int) {
-    Page(page: 1, perPage: $perPage) {
+  query SeasonalAnime($season: MediaSeason, $seasonYear: Int, $genre: String, $page: Int = 1, $perPage: Int) {
+    Page(page: $page, perPage: $perPage) {
       media(
         type: ANIME
         season: $season
@@ -466,10 +466,12 @@ export async function searchMedia(
 export async function fetchRankingMedia(
   type: MediaType,
   sort: 'TRENDING_DESC' | 'POPULARITY_DESC',
-  options: { perPage?: number; fetchImpl?: typeof fetch; signal?: AbortSignal } = {}
+  options: { page?: number; perPage?: number; fetchImpl?: typeof fetch; signal?: AbortSignal } = {}
 ): Promise<MediaMetadata[]> {
   const useCache = !options.fetchImpl;
-  const cacheKey = `ranking:${type}:${sort}`;
+  const page = options.page ?? 1;
+  const perPage = options.perPage ?? 20;
+  const cacheKey = `ranking:${type}:${sort}:p${page}:n${perPage}`;
 
   if (useCache) {
     const cached = readListCache(cacheKey);
@@ -482,7 +484,8 @@ export async function fetchRankingMedia(
       {
         type,
         sort: [sort],
-        perPage: options.perPage ?? 12,
+        page,
+        perPage,
       },
       options.fetchImpl,
       options.signal
@@ -506,6 +509,7 @@ export async function fetchSeasonalAnime(
   seasonYear: number,
   options: {
     genre?: string | null;
+    page?: number;
     perPage?: number;
     fetchImpl?: typeof fetch;
     signal?: AbortSignal;
@@ -513,7 +517,9 @@ export async function fetchSeasonalAnime(
 ): Promise<MediaMetadata[]> {
   const useCache = !options.fetchImpl;
   const genreKey = options.genre && options.genre !== 'ALL' ? options.genre : 'ALL';
-  const cacheKey = `season:${season}:${seasonYear}:${genreKey}`;
+  const page = options.page ?? 1;
+  const perPage = options.perPage ?? 24;
+  const cacheKey = `season:${season}:${seasonYear}:${genreKey}:p${page}:n${perPage}`;
 
   if (useCache) {
     const cached = readListCache(cacheKey);
@@ -523,7 +529,8 @@ export async function fetchSeasonalAnime(
   const variables: Record<string, unknown> = {
     season,
     seasonYear,
-    perPage: options.perPage ?? 24,
+    page,
+    perPage,
   };
   if (genreKey !== 'ALL') {
     variables.genre = genreKey;

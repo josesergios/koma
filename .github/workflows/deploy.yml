@@ -3,6 +3,8 @@ name: Deploy Koma PWA to GitHub Pages
 on:
   push:
     branches: ['main']
+  schedule:
+    - cron: '0 */3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +34,9 @@ jobs:
 
       - name: Run automated tests
         run: npm test
+
+      - name: Fetch latest anime news RSS feeds
+        run: npx tsx scripts/news/index.ts || true
 
       - name: Build PWA
         env:

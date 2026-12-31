@@ -43,7 +43,12 @@ export function AppShell({
       {/* Minimalist Top Bar */}
       <header className="sticky top-0 z-30 border-b border-white/5 bg-[var(--bg-app)]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onTabChange('library')}
+            aria-label="Voltar para o início da Estante"
+            className="flex items-center gap-2.5 text-left transition active:scale-95"
+          >
             <div
               className="flex h-9 w-9 items-center justify-center rounded-xl font-display text-base font-extrabold shadow-md"
               style={{
@@ -56,7 +61,7 @@ export function AppShell({
             <h1 className="font-display text-lg font-extrabold tracking-tight text-white leading-none">
               Koma<span style={{ color: 'var(--accent)' }}>.</span>
             </h1>
-          </div>
+          </button>
 
           <div className="flex items-center gap-2">
             {canInstallPwa && onInstallPwa && (

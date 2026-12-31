@@ -41,7 +41,7 @@ interface MediaCardProps {
 }
 
 const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
-  RELEASING: 'Em andamento',
+  RELEASING: 'No ar',
   FINISHED: 'Finalizado',
   NOT_YET_RELEASED: 'Em breve',
   CANCELLED: 'Cancelado',
@@ -66,18 +66,21 @@ export function MediaCard({
   onInspect,
 }: MediaCardProps) {
   const totalUnits = getMediaTotalUnits(media);
-  const percent = computeProgressPercent(entry.progress, totalUnits);
+  const isCompleted = entry.status === 'COMPLETED';
+  const percent = isCompleted ? 100 : computeProgressPercent(entry.progress, totalUnits);
   const behindCount = getBehindEpisodeCount(entry, media);
   const releaseSchedule = formatCardReleaseSchedule(media);
   const launchDate = formatMediaLaunchDate(media?.startDate);
   const shouldBlur = Boolean(entry.blurCover) || (blurAdultCovers && isSensitiveMedia(media));
   const safeHref = getSafeExternalHref(entry.customUrl);
   const unitShort = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
+  const completedLabel = entry.type === 'ANIME' ? 'Assistido' : 'Lido';
   const isAtMax = totalUnits !== null && entry.progress >= totalUnits;
   const displayTitle = resolveMediaTitle(media, titleLanguage, `Carregando #${entry.anilistId}...`);
 
   const coverAccent = dynamicColors ? getSafeHexColor(media?.coverColor) : null;
   const activeAccent = coverAccent ?? 'var(--accent)';
+  const progressBarColor = isCompleted ? '#10B981' : activeAccent;
 
   // Touch long-press detection to quickly enter multi-select mode
   const pressTimerRef = useRef<number | null>(null);
@@ -130,9 +133,11 @@ export function MediaCard({
 
   const borderStyle = selected
     ? 'var(--accent)'
-    : coverAccent
-      ? `color-mix(in srgb, ${coverAccent} 28%, var(--border-subtle))`
-      : 'var(--border-subtle)';
+    : isCompleted
+      ? 'rgba(16, 185, 129, 0.35)'
+      : coverAccent
+        ? `color-mix(in srgb, ${coverAccent} 28%, var(--border-subtle))`
+        : 'var(--border-subtle)';
 
   if (layout === 'list') {
     return (
@@ -223,6 +228,12 @@ export function MediaCard({
                 <span>{launchDate}</span>
               </>
             )}
+            {isCompleted && (
+              <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
+                <Check className="h-2.5 w-2.5 stroke-[3]" />
+                {completedLabel}
+              </span>
+            )}
             {behindCount > 0 && (
               <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
                 +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
@@ -233,7 +244,7 @@ export function MediaCard({
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${percent}%`, backgroundColor: activeAccent }}
+              style={{ width: `${percent}%`, backgroundColor: progressBarColor }}
             />
           </div>
         </div>
@@ -381,17 +392,22 @@ export function MediaCard({
           </button>
         )}
 
-        {/* Bottom overlay: Progress + Behind count */}
+        {/* Bottom overlay: Progress + Completed / Behind tag */}
         <div className="on-cover pointer-events-none absolute inset-x-2 bottom-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-white">
           <span>
             {unitShort} {entry.progress}
             {totalUnits ? `/${totalUnits}` : ''}
           </span>
-          {behindCount > 0 && (
+          {isCompleted ? (
+            <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-500/95 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-950 shadow">
+              <Check className="h-2.5 w-2.5 stroke-[3]" />
+              {!compact && completedLabel}
+            </span>
+          ) : behindCount > 0 ? (
             <span className="rounded-md bg-emerald-500/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
               +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
             </span>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -401,7 +417,7 @@ export function MediaCard({
           className="h-full transition-all duration-300"
           style={{
             width: `${percent}%`,
-            backgroundColor: activeAccent,
+            backgroundColor: progressBarColor,
           }}
         />
       </div>

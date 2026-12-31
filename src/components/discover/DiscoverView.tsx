@@ -53,7 +53,7 @@ const SEASON_GENRES: Array<{ value: string; label: string }> = [
 ];
 
 const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
-  RELEASING: 'Em andamento',
+  RELEASING: 'No ar',
   FINISHED: 'Finalizado',
   NOT_YET_RELEASED: 'Em breve',
   CANCELLED: 'Cancelado',

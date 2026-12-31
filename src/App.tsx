@@ -31,9 +31,20 @@ import {
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('library');
+  const [libraryResetKey, setLibraryResetKey] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inspectedMedia, setInspectedMedia] = useState<MediaMetadata | null>(null);
   const [quickEditEntry, setQuickEditEntry] = useState<LibraryEntry | null>(null);
+
+  const handleTabChange = (nextTab: ActiveTab) => {
+    if (nextTab === 'library' && activeTab === 'library') {
+      setLibraryResetKey((k) => k + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setActiveTab(nextTab);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
 
   const { user, loading: authLoading, configured, signInWithGoogle, logout } = useAuth();
   const {
@@ -390,7 +401,7 @@ export function App() {
   return (
     <AppShell
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={handleTabChange}
       user={user}
       authLoading={authLoading}
       firebaseConfigured={configured}
@@ -414,6 +425,7 @@ export function App() {
           titleLanguage={titleLanguage}
           sortBy={sortBy}
           pendingLocalCount={pendingLocalCount}
+          resetSignal={libraryResetKey}
           onMigrateLocal={handleMigrateLocal}
           onDiscardLocal={discardLocalEntries}
           onIncrement={handleIncrement}

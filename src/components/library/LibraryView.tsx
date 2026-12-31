@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, CheckSquare, CloudUpload, Compass, Search, Star, Trash2, X } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import {
@@ -30,6 +30,7 @@ interface LibraryViewProps {
   titleLanguage: TitleLanguage;
   sortBy: LibrarySort;
   pendingLocalCount: number;
+  resetSignal?: number;
   onMigrateLocal: () => Promise<void>;
   onDiscardLocal: () => void;
   onIncrement: (entry: LibraryEntry, media: MediaMetadata | null) => Promise<void>;
@@ -100,6 +101,7 @@ export function LibraryView({
   titleLanguage,
   sortBy,
   pendingLocalCount,
+  resetSignal = 0,
   onMigrateLocal,
   onDiscardLocal,
   onIncrement,
@@ -123,6 +125,16 @@ export function LibraryView({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [deletingBulk, setDeletingBulk] = useState(false);
   const [migrating, setMigrating] = useState(false);
+
+  useEffect(() => {
+    if (resetSignal === 0) return;
+    setFilters(DEFAULT_LIBRARY_FILTERS);
+    setSpecialStatus('NONE');
+    setReleaseFilter('ALL');
+    setSearchQuery('');
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }, [resetSignal]);
 
   const behindTotalCount = useMemo(
     () =>

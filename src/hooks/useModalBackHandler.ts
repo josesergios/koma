@@ -1,8 +1,44 @@
 import { useEffect, useRef } from 'react';
 
+interface ModalEntry {
+  id: string;
+  close: () => void;
+}
+
+const modalStack: ModalEntry[] = [];
+let hasHistoryEntry = false;
+let ignoringNextPop = false;
+let listenerAttached = false;
+
+function handleGlobalPopState() {
+  if (ignoringNextPop) {
+    ignoringNextPop = false;
+    return;
+  }
+
+  hasHistoryEntry = false;
+  const top = modalStack.pop();
+  if (top) {
+    top.close();
+  }
+
+  // If another modal is still open underneath, keep a history guard for the next Back press
+  if (modalStack.length > 0 && typeof window !== 'undefined') {
+    window.history.pushState({ ...(window.history.state ?? {}), komaModal: true }, '');
+    hasHistoryEntry = true;
+  }
+}
+
+function ensureListener() {
+  if (listenerAttached || typeof window === 'undefined') return;
+  window.addEventListener('popstate', handleGlobalPopState);
+  listenerAttached = true;
+}
+
 /**
- * Integrates modal open/close state with the browser history stack so pressing
- * the Android Back button closes the active modal instead of leaving the PWA.
+ * Integrates modal open/close state with a single shared browser history guard
+ * so pressing Android Back closes the active modal, while transitioning directly
+ * from one modal to another (e.g. Details -> Edit) never triggers a race condition.
  */
 export function useModalBackHandler(isOpen: boolean, onClose: () => void): void {
   const onCloseRef = useRef(onClose);
@@ -11,23 +47,32 @@ export function useModalBackHandler(isOpen: boolean, onClose: () => void): void 
   useEffect(() => {
     if (!isOpen || typeof window === 'undefined') return;
 
-    const modalId = `koma-modal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    let closedByPopState = false;
+    ensureListener();
 
-    window.history.pushState({ ...(window.history.state ?? {}), komaModalId: modalId }, '');
+    const id = `koma-modal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    modalStack.push({ id, close: () => onCloseRef.current() });
 
-    const handlePopState = () => {
-      closedByPopState = true;
-      onCloseRef.current();
-    };
-
-    window.addEventListener('popstate', handlePopState);
+    if (!hasHistoryEntry) {
+      window.history.pushState({ ...(window.history.state ?? {}), komaModal: true }, '');
+      hasHistoryEntry = true;
+    }
 
     return () => {
-      window.removeEventListener('popstate', handlePopState);
-      if (!closedByPopState && window.history.state?.komaModalId === modalId) {
-        window.history.back();
+      const idx = modalStack.findIndex((m) => m.id === id);
+      if (idx !== -1) {
+        modalStack.splice(idx, 1);
       }
+
+      // Defer history cleanup so Modal A -> Modal B transitions keep the guard without firing popstate
+      window.setTimeout(() => {
+        if (modalStack.length === 0 && hasHistoryEntry) {
+          hasHistoryEntry = false;
+          if (window.history.state?.komaModal) {
+            ignoringNextPop = true;
+            window.history.back();
+          }
+        }
+      }, 0);
     };
   }, [isOpen]);
 }

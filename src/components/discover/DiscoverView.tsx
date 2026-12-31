@@ -15,7 +15,7 @@ import {
   shiftAnimeSeason,
   type SeasonSelection,
 } from '../../domain/season';
-import { formatCardReleaseSchedule } from '../../domain/schedule';
+import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
 import { fetchRankingMedia, fetchSeasonalAnime, searchMedia } from '../../services/anilist';
 import { SeasonPickerModal } from './SeasonPickerModal';
 import { makeEntryId } from '../../types/library';
@@ -464,7 +464,17 @@ function DiscoverGrid({
         const displayTitle = resolveMediaTitle(media, titleLanguage);
         const isUpcoming = media.status === 'NOT_YET_RELEASED';
         const releaseSchedule = formatCardReleaseSchedule(media);
+        const launchDate = formatMediaLaunchDate(media.startDate);
         const shouldBlur = blurAdultCovers && isSensitiveMedia(media);
+        const subtitle = media.studio
+          ? media.studio
+          : media.type === 'ANIME'
+            ? media.episodes
+              ? `${media.episodes} eps`
+              : 'Em andamento'
+            : media.chapters
+              ? `${media.chapters} caps`
+              : 'Em publicação';
 
         return (
           <article
@@ -526,15 +536,7 @@ function DiscoverGrid({
                   {displayTitle}
                 </button>
                 <p className="mt-1 truncate text-[11px] text-slate-400">
-                  {media.studio
-                    ? media.studio
-                    : media.type === 'ANIME'
-                      ? media.episodes
-                        ? `${media.episodes} eps`
-                        : 'Em andamento'
-                      : media.chapters
-                        ? `${media.chapters} caps`
-                        : 'Em publicação'}
+                  {launchDate ? `${subtitle} • ${launchDate}` : subtitle}
                 </p>
               </div>
 

@@ -113,7 +113,7 @@ export function formatCardReleaseSchedule(
     if (month && day) {
       const dd = String(day).padStart(2, '0');
       const mm = String(month).padStart(2, '0');
-      return `Estreia ${dd}/${mm}`;
+      return `Estreia ${dd}/${mm}/${year}`;
     }
     if (month && month >= 1 && month <= 12) {
       return `Estreia ${MONTH_SHORT_NAMES[month - 1]}/${year}`;
@@ -122,5 +122,20 @@ export function formatCardReleaseSchedule(
   }
 
   return null;
+}
+
+/**
+ * Formats the launch date of a specific season/title from AniList startDate:
+ * - { year: 2024, month: 10, day: 5 } -> "Out/2024"
+ * - { year: 2024, month: null, day: null } -> "2024"
+ */
+export function formatMediaLaunchDate(
+  startDate?: { year: number | null; month: number | null; day: number | null } | null
+): string | null {
+  if (!startDate?.year) return null;
+  if (startDate.month && startDate.month >= 1 && startDate.month <= 12) {
+    return `${MONTH_SHORT_NAMES[startDate.month - 1]}/${startDate.year}`;
+  }
+  return String(startDate.year);
 }
 

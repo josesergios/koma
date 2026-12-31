@@ -9,7 +9,7 @@ import {
   Star,
 } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
-import { formatCardReleaseSchedule } from '../../domain/schedule';
+import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
 import { getSafeHexColor, type LibraryLayout } from '../../domain/theme';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import type { LibraryEntry } from '../../types/library';
@@ -69,6 +69,7 @@ export function MediaCard({
   const percent = computeProgressPercent(entry.progress, totalUnits);
   const behindCount = getBehindEpisodeCount(entry, media);
   const releaseSchedule = formatCardReleaseSchedule(media);
+  const launchDate = formatMediaLaunchDate(media?.startDate);
   const shouldBlur = Boolean(entry.blurCover) || (blurAdultCovers && isSensitiveMedia(media));
   const safeHref = getSafeExternalHref(entry.customUrl);
   const unitShort = entry.type === 'ANIME' ? 'Ep.' : 'Cap.';
@@ -214,6 +215,12 @@ export function MediaCard({
                 <span>{SHORT_RELEASE_LABEL[media.status]}</span>
               </>
             ) : null}
+            {launchDate && (
+              <>
+                <span>•</span>
+                <span>{launchDate}</span>
+              </>
+            )}
             {behindCount > 0 && (
               <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
                 +{behindCount} {behindCount === 1 ? 'novo' : 'novos'}
@@ -407,12 +414,18 @@ export function MediaCard({
           >
             {displayTitle}
           </button>
-          {!compact && releaseSchedule && (
+          {!compact && (releaseSchedule || launchDate) ? (
             <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
               <CalendarClock className="h-3 w-3 shrink-0" style={{ color: 'var(--accent)' }} />
-              <span>{releaseSchedule}</span>
+              <span className="truncate">
+                {releaseSchedule && launchDate && !releaseSchedule.includes(String(media?.startDate?.year ?? ''))
+                  ? `${releaseSchedule} · ${launchDate}`
+                  : (releaseSchedule ?? launchDate)}
+              </span>
             </p>
-          )}
+          ) : compact && media?.startDate?.year ? (
+            <p className="mt-0.5 text-[10px] text-slate-400">{media.startDate.year}</p>
+          ) : null}
         </div>
 
         {!selectionMode && (

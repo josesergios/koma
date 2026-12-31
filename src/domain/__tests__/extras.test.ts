@@ -141,11 +141,27 @@ describe('JSON backup serialize & parse', () => {
   });
 });
 
+import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../schedule';
+
 describe('isSensitiveMedia privacy helper', () => {
   it('flags isAdult or Ecchi/Hentai genres and ignores standard genres', () => {
     expect(isSensitiveMedia({ isAdult: true, genres: ['Drama'] })).toBe(true);
     expect(isSensitiveMedia({ isAdult: false, genres: ['Comedy', 'Ecchi'] })).toBe(true);
     expect(isSensitiveMedia({ isAdult: false, genres: ['Action', 'Adventure'] })).toBe(false);
     expect(isSensitiveMedia(null)).toBe(false);
+  });
+});
+
+describe('formatMediaLaunchDate & upcoming schedule', () => {
+  it('formats month/year or year-only launch dates cleanly', () => {
+    expect(formatMediaLaunchDate({ year: 2024, month: 10, day: 5 })).toBe('Out/2024');
+    expect(formatMediaLaunchDate({ year: 2023, month: null, day: null })).toBe('2023');
+    expect(formatMediaLaunchDate(null)).toBeNull();
+    expect(
+      formatCardReleaseSchedule({
+        status: 'NOT_YET_RELEASED',
+        startDate: { year: 2027, month: 1, day: 4 },
+      })
+    ).toBe('Estreia 04/01/2027');
   });
 });

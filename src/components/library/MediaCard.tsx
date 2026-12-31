@@ -323,7 +323,7 @@ export function MediaCard({
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
 
-        {/* Top-left: Selection Checkbox OR Release status + Rating */}
+        {/* Top-left: Selection Checkbox OR Unified Status + Launch Date Pill */}
         {selectionMode ? (
           <div className="pointer-events-none absolute top-2 left-2">
             <span
@@ -343,7 +343,7 @@ export function MediaCard({
           <div className="on-cover pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1 pr-9">
             {!compact && media && (
               <span
-                className={`rounded-lg px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide backdrop-blur-sm ${
+                className={`rounded-lg px-1.5 py-0.5 text-[9px] font-bold tracking-wide backdrop-blur-sm ${
                   media.status === 'RELEASING'
                     ? 'bg-emerald-500/85 text-white'
                     : media.status === 'NOT_YET_RELEASED'
@@ -351,7 +351,8 @@ export function MediaCard({
                       : 'bg-black/75 text-white'
                 }`}
               >
-                {SHORT_RELEASE_LABEL[media.status]}
+                <span className="uppercase">{SHORT_RELEASE_LABEL[media.status]}</span>
+                {launchDate && <span className="font-semibold opacity-90"> · {launchDate}</span>}
               </span>
             )}
             {entry.rating && (
@@ -418,70 +419,72 @@ export function MediaCard({
           >
             {displayTitle}
           </button>
-          {!compact && (releaseSchedule || launchDate) ? (
+          {!compact && releaseSchedule ? (
             <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
               <CalendarClock className="h-3 w-3 shrink-0" style={{ color: 'var(--accent)' }} />
-              <span className="truncate">
-                {releaseSchedule && launchDate && !releaseSchedule.includes(String(media?.startDate?.year ?? ''))
-                  ? `${releaseSchedule} · ${launchDate}`
-                  : (releaseSchedule ?? launchDate)}
-              </span>
+              <span className="truncate">{releaseSchedule}</span>
             </p>
           ) : compact && media?.startDate?.year ? (
             <p className="mt-0.5 text-[10px] text-slate-400">{media.startDate.year}</p>
           ) : null}
         </div>
 
-        {!selectionMode && (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onIncrement}
-              disabled={isAtMax}
-              className="flex flex-1 items-center justify-center gap-0.5 rounded-xl border py-1.5 text-xs font-bold transition hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/5 disabled:text-slate-500"
-              style={
-                !isAtMax
-                  ? coverAccent
-                    ? {
-                        backgroundColor: `color-mix(in srgb, ${coverAccent} 22%, transparent)`,
-                        borderColor: `color-mix(in srgb, ${coverAccent} 45%, transparent)`,
-                        color: 'var(--text-primary)',
-                      }
-                    : {
-                        backgroundColor: 'var(--accent)',
-                        borderColor: 'transparent',
-                        color: 'var(--accent-contrast)',
-                      }
-                  : undefined
-              }
-            >
-              <Plus className="h-3.5 w-3.5" />1
-            </button>
+        {/* Keep exact row height in selectionMode to guarantee 0px layout shift */}
+        <div
+          aria-hidden={selectionMode}
+          className={`flex items-center gap-1.5 ${selectionMode ? 'invisible pointer-events-none' : ''}`}
+        >
+          <button
+            type="button"
+            onClick={onIncrement}
+            disabled={isAtMax || selectionMode}
+            tabIndex={selectionMode ? -1 : undefined}
+            className="flex flex-1 items-center justify-center gap-0.5 rounded-xl border py-1.5 text-xs font-bold transition hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/5 disabled:text-slate-500"
+            style={
+              !isAtMax
+                ? coverAccent
+                  ? {
+                      backgroundColor: `color-mix(in srgb, ${coverAccent} 22%, transparent)`,
+                      borderColor: `color-mix(in srgb, ${coverAccent} 45%, transparent)`,
+                      color: 'var(--text-primary)',
+                    }
+                  : {
+                      backgroundColor: 'var(--accent)',
+                      borderColor: 'transparent',
+                      color: 'var(--accent-contrast)',
+                    }
+                : undefined
+            }
+          >
+            <Plus className="h-3.5 w-3.5" />1
+          </button>
 
-            {!compact && safeHref && (
-              <a
-                href={safeHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Abrir link externo"
-                title="Abrir link salvo"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-200 transition hover:border-white/25 hover:text-white"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            )}
-
-            <button
-              type="button"
-              onClick={onOpenMenu}
-              aria-label="Mais ações"
-              title="Mais ações (editar, favoritar, remover)"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
+          {!compact && safeHref && (
+            <a
+              href={safeHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={selectionMode ? -1 : undefined}
+              aria-label="Abrir link externo"
+              title="Abrir link salvo"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-200 transition hover:border-white/25 hover:text-white"
             >
-              <MoreHorizontal className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenMenu}
+            disabled={selectionMode}
+            tabIndex={selectionMode ? -1 : undefined}
+            aria-label="Mais ações"
+            title="Mais ações (editar, favoritar, remover)"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </article>
   );

@@ -290,35 +290,39 @@ export function LibraryView({
         </div>
       )}
 
-      {/* Selection Mode Sticky Header OR Normal Filters */}
-      {selectionMode ? (
-        <div className="sticky top-[61px] z-20 flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[var(--bg-card)]/95 px-3.5 py-2.5 shadow-lg backdrop-blur-md">
-          <div>
-            <p className="font-display text-sm font-bold text-white">
-              {selectedIds.size}{' '}
-              {selectedIds.size === 1 ? 'selecionado' : 'selecionados'}
-            </p>
-            <p className="text-[10px] text-slate-400">Estante • Organizar</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleSelectAllVisible}
-              className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-white/25"
-            >
-              {allVisibleSelected ? 'Limpar' : 'Todos'}
-            </button>
-            <button
-              type="button"
-              onClick={exitSelectionMode}
-              className="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:text-white"
-            >
-              Cancelar
-            </button>
+      {/* Selection Mode Fixed Overlay Header (zero layout shift) */}
+      {selectionMode && (
+        <div className="fixed inset-x-0 top-[61px] z-40 mx-auto max-w-2xl px-4 pt-2">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[var(--bg-card)]/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md">
+            <div>
+              <p className="font-display text-sm font-bold text-white">
+                {selectedIds.size}{' '}
+                {selectedIds.size === 1 ? 'selecionado' : 'selecionados'}
+              </p>
+              <p className="text-[10px] text-slate-400">Estante • Organizar</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSelectAllVisible}
+                className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-white/25"
+              >
+                {allVisibleSelected ? 'Limpar' : 'Todos'}
+              </button>
+              <button
+                type="button"
+                onClick={exitSelectionMode}
+                className="rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:text-white"
+              >
+                Cancelar
+              </button>
+            </div>
           </div>
         </div>
-      ) : (
-        <>
+      )}
+
+      {/* Normal Filters (always stay mounted to preserve exact scroll position) */}
+      <>
           {/* Type + Favorites Row */}
           <div className="flex items-center justify-between gap-2">
             <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
@@ -491,7 +495,6 @@ export function LibraryView({
             </div>
           )}
         </>
-      )}
 
       {/* Grid or States */}
       {loading ? (

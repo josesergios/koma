@@ -500,9 +500,9 @@ function DiscoverGrid({
                 )}
               </button>
 
-              {/* Top-left release status */}
+              {/* Top-left release status + launch date */}
               <span
-                className={`on-cover pointer-events-none absolute top-2 left-2 rounded-lg px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide backdrop-blur-sm ${
+                className={`on-cover pointer-events-none absolute top-2 left-2 max-w-[calc(100%-3.5rem)] truncate rounded-lg px-1.5 py-0.5 text-[9px] font-bold tracking-wide backdrop-blur-sm ${
                   media.status === 'RELEASING'
                     ? 'bg-emerald-500/85 text-white'
                     : media.status === 'NOT_YET_RELEASED'
@@ -510,7 +510,8 @@ function DiscoverGrid({
                       : 'bg-black/75 text-white'
                 }`}
               >
-                {SHORT_RELEASE_LABEL[media.status]}
+                <span className="uppercase">{SHORT_RELEASE_LABEL[media.status]}</span>
+                {launchDate && <span className="font-semibold opacity-90"> · {launchDate}</span>}
               </span>
 
               {media.averageScore && (
@@ -535,9 +536,7 @@ function DiscoverGrid({
                 >
                   {displayTitle}
                 </button>
-                <p className="mt-1 truncate text-[11px] text-slate-400">
-                  {launchDate ? `${subtitle} • ${launchDate}` : subtitle}
-                </p>
+                <p className="mt-1 truncate text-[11px] text-slate-400">{subtitle}</p>
               </div>
 
               <button

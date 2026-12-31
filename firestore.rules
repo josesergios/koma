@@ -10,10 +10,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isValidCustomUrl(url) {
-      return url == null
-        || url == ''
-        || (url is string && url.size() <= 2048 && url.matches('^https?://.+'));
+    function isValidOptionalCustomUrl(data) {
+      return !('customUrl' in data)
+        || data.customUrl == null
+        || data.customUrl == ''
+        || (data.customUrl is string
+          && data.customUrl.size() <= 2048
+          && data.customUrl.matches('^https?://.+'));
     }
 
     function isValidOptionalRating(data) {
@@ -80,7 +83,7 @@ service cloud.firestore {
         && data.progress is int
         && data.progress >= 0
         && data.isFavorite is bool
-        && isValidCustomUrl(data.customUrl)
+        && isValidOptionalCustomUrl(data)
         && isValidOptionalRating(data)
         && isValidOptionalNotes(data)
         && isValidOptionalBlurCover(data)

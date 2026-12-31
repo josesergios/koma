@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   deleteLibraryEntry,
   subscribeToUserLibrary,
@@ -41,6 +41,9 @@ function clearLocalEntries(): void {
 
 export function useLibrary(userId: string | null) {
   const [entries, setEntries] = useState<LibraryEntry[]>(() => (userId ? [] : readLocalEntries()));
+  const entriesRef = useRef<LibraryEntry[]>(entries);
+  entriesRef.current = entries;
+
   const [pendingLocalEntries, setPendingLocalEntries] = useState<LibraryEntry[]>(() =>
     userId ? readLocalEntries() : []
   );
@@ -76,42 +79,57 @@ export function useLibrary(userId: string | null) {
 
   const saveEntry = useCallback(
     async (input: UpsertEntryInput) => {
-      if (userId) {
-        await upsertLibraryEntry(userId, input);
-        return;
-      }
-
       const id = makeEntryId(input.type, input.anilistId);
+      const nextEntry: LibraryEntry = {
+        id,
+        ...input,
+        rating: input.rating ?? null,
+        notes: input.notes ?? null,
+        blurCover: Boolean(input.blurCover),
+        updatedAt: Date.now(),
+      };
+
+      const previousSnapshot = entriesRef.current;
+
+      // Optimistic local UI update for instant feedback on mobile 4G
       setEntries((prev) => {
-        const nextEntry: LibraryEntry = {
-          id,
-          ...input,
-          rating: input.rating ?? null,
-          notes: input.notes ?? null,
-          blurCover: Boolean(input.blurCover),
-          updatedAt: Date.now(),
-        };
         const exists = prev.some((e) => e.id === id);
         const next = exists ? prev.map((e) => (e.id === id ? nextEntry : e)) : [nextEntry, ...prev];
-        writeLocalEntries(next);
+        if (!userId) writeLocalEntries(next);
         return next;
       });
+
+      if (!userId) return;
+
+      try {
+        await upsertLibraryEntry(userId, input);
+      } catch (err) {
+        // Rollback optimistic change on Firestore failure
+        setEntries(previousSnapshot);
+        throw err;
+      }
     },
     [userId]
   );
 
   const removeEntry = useCallback(
     async (entryId: string) => {
-      if (userId) {
-        await deleteLibraryEntry(userId, entryId);
-        return;
-      }
+      const previousSnapshot = entriesRef.current;
 
       setEntries((prev) => {
         const next = prev.filter((e) => e.id !== entryId);
-        writeLocalEntries(next);
+        if (!userId) writeLocalEntries(next);
         return next;
       });
+
+      if (!userId) return;
+
+      try {
+        await deleteLibraryEntry(userId, entryId);
+      } catch (err) {
+        setEntries(previousSnapshot);
+        throw err;
+      }
     },
     [userId]
   );

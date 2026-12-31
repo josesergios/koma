@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Copy, EyeOff, Minus, Plus, Star, Trash2, X } from 'lucide-react';
 import { sanitizeCustomUrl } from '../../domain/urlSanitizer';
+import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import type { EntryStatus, LibraryEntry } from '../../types/library';
 import {
   getMediaTotalUnits,
@@ -43,6 +44,7 @@ export function EditEntryModal({
   onSave,
   onDelete,
 }: EditEntryModalProps) {
+  useModalBackHandler(true, onClose);
   const [status, setStatus] = useState<EntryStatus>(entry.status);
   const [progress, setProgress] = useState<number>(entry.progress);
   const [isFavorite, setIsFavorite] = useState<boolean>(entry.isFavorite);

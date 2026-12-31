@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
+import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import { getCachedSynopsisPt, translateSynopsisToPt } from '../../services/translate';
 import { makeEntryId, type LibraryEntry } from '../../types/library';
 import {
@@ -67,6 +68,7 @@ export function MediaDetailModal({
   onOpenEdit,
   onSelectRelation,
 }: MediaDetailModalProps) {
+  useModalBackHandler(true, onClose);
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [revealed, setRevealed] = useState(false);

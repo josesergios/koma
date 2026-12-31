@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CloudUpload, Compass, RefreshCw, Search, Star, X } from 'lucide-react';
+import { CloudUpload, Compass, Search, Star, X } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
 import {
   DEFAULT_LIBRARY_FILTERS,
@@ -23,7 +23,6 @@ interface LibraryViewProps {
   entries: LibraryEntry[];
   mediaMap: Map<number, MediaMetadata>;
   loading: boolean;
-  metadataLoading: boolean;
   dynamicColors: boolean;
   blurAdultCovers: boolean;
   layout: LibraryLayout;
@@ -32,7 +31,6 @@ interface LibraryViewProps {
   pendingLocalCount: number;
   onMigrateLocal: () => Promise<void>;
   onDiscardLocal: () => void;
-  onRefreshMetadata: () => void;
   onIncrement: (entry: LibraryEntry, media: MediaMetadata | null) => Promise<void>;
   onDecrement: (entry: LibraryEntry, media: MediaMetadata | null) => Promise<void>;
   onToggleFavorite: (entry: LibraryEntry) => Promise<void>;
@@ -90,7 +88,6 @@ export function LibraryView({
   entries,
   mediaMap,
   loading,
-  metadataLoading,
   dynamicColors,
   blurAdultCovers,
   layout,
@@ -99,7 +96,6 @@ export function LibraryView({
   pendingLocalCount,
   onMigrateLocal,
   onDiscardLocal,
-  onRefreshMetadata,
   onIncrement,
   onDecrement,
   onToggleFavorite,
@@ -376,15 +372,6 @@ export function LibraryView({
               ({filtered.length} {filtered.length === 1 ? 'obra' : 'obras'})
             </span>
           </p>
-          <button
-            type="button"
-            onClick={onRefreshMetadata}
-            disabled={metadataLoading}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-400 transition hover:bg-white/5 hover:text-slate-200 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3 w-3 ${metadataLoading ? 'animate-spin' : ''}`} />
-            <span>{metadataLoading ? 'Sincronizando...' : 'Atualizar capas'}</span>
-          </button>
         </div>
       )}
 

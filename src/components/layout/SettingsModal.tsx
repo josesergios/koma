@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   List,
   Palette,
+  RefreshCw,
   Sparkles,
   Upload,
   X,
@@ -19,6 +20,7 @@ import {
   type LibrarySort,
   type ThemeId,
 } from '../../domain/theme';
+import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import type { EnrichedLibraryEntry, LibraryEntry } from '../../types/library';
 import type { TitleLanguage } from '../../types/media';
 import type { UpsertEntryInput } from '../../services/firestore';
@@ -39,6 +41,8 @@ interface SettingsModalProps {
   onSelectSortBy: (sort: LibrarySort) => void;
   entries: LibraryEntry[];
   enrichedEntries: EnrichedLibraryEntry[];
+  metadataLoading: boolean;
+  onRefreshMetadata: () => void;
   onImportEntries: (items: UpsertEntryInput[]) => Promise<void>;
   onNotify: (message: string, tone?: 'info' | 'success' | 'error') => void;
 }
@@ -61,9 +65,12 @@ export function SettingsModal({
   onSelectSortBy,
   entries,
   enrichedEntries,
+  metadataLoading,
+  onRefreshMetadata,
   onImportEntries,
   onNotify,
 }: SettingsModalProps) {
+  useModalBackHandler(true, onClose);
   const [section, setSection] = useState<ModalSection>('appearance');
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -448,6 +455,23 @@ export function SettingsModal({
                   onChange={(e) => void handleImportFile(e)}
                   className="hidden"
                 />
+
+                {entries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRefreshMetadata();
+                      onNotify('Atualizando capas e episódios do AniList...', 'info');
+                    }}
+                    disabled={metadataLoading}
+                    className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-[var(--bg-app)] py-2.5 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${metadataLoading ? 'animate-spin' : ''}`} />
+                    <span>
+                      {metadataLoading ? 'Sincronizando...' : 'Atualizar capas e metadados'}
+                    </span>
+                  </button>
+                )}
               </div>
             </>
           )}

@@ -294,7 +294,6 @@ export function App() {
           entries={entries}
           mediaMap={mediaMap}
           loading={libraryLoading}
-          metadataLoading={metadataLoading}
           dynamicColors={dynamicColors}
           blurAdultCovers={blurAdultCovers}
           layout={libraryLayout}
@@ -303,7 +302,6 @@ export function App() {
           pendingLocalCount={pendingLocalCount}
           onMigrateLocal={handleMigrateLocal}
           onDiscardLocal={discardLocalEntries}
-          onRefreshMetadata={() => void refreshMetadata()}
           onIncrement={handleIncrement}
           onDecrement={handleDecrement}
           onToggleFavorite={handleToggleFavorite}
@@ -359,6 +357,8 @@ export function App() {
           onSelectSortBy={setSortBy}
           entries={entries}
           enrichedEntries={enrichedEntries}
+          metadataLoading={metadataLoading}
+          onRefreshMetadata={() => void refreshMetadata()}
           onImportEntries={importEntries}
           onNotify={pushToast}
         />

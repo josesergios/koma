@@ -37,7 +37,7 @@ interface DiscoverViewProps {
   onInspectMedia: (media: MediaMetadata) => void;
 }
 
-type DiscoverMode = 'seasonal' | 'rankings';
+type DiscoverTab = 'seasonal' | 'anime' | 'manga';
 
 const SEASON_GENRES: Array<{ value: string; label: string }> = [
   { value: 'ALL', label: 'Todos' },
@@ -67,8 +67,8 @@ export function DiscoverView({
   onQuickAdd,
   onInspectMedia,
 }: DiscoverViewProps) {
-  const [mode, setMode] = useState<DiscoverMode>('seasonal');
-  const [mediaType, setMediaType] = useState<MediaType>('ANIME');
+  const [tab, setTab] = useState<DiscoverTab>('seasonal');
+  const [searchType, setSearchType] = useState<MediaType>('ANIME');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [searchResults, setSearchResults] = useState<MediaMetadata[]>([]);
@@ -86,13 +86,24 @@ export function DiscoverView({
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
 
+  const activeMediaType: MediaType = debouncedQuery
+    ? searchType
+    : tab === 'manga'
+      ? 'MANGA'
+      : 'ANIME';
+
+  const handleSelectTab = (next: DiscoverTab) => {
+    setTab(next);
+    setSearchType(next === 'manga' ? 'MANGA' : 'ANIME');
+  };
+
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(searchInput.trim()), 450);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
   useEffect(() => {
-    if (mode !== 'seasonal' || debouncedQuery) return;
+    if (tab !== 'seasonal' || debouncedQuery) return;
     const controller = new AbortController();
     setSeasonalLoading(true);
     setError(null);
@@ -114,17 +125,18 @@ export function DiscoverView({
       });
 
     return () => controller.abort();
-  }, [mode, seasonSel, seasonGenre, debouncedQuery, retryKey]);
+  }, [tab, seasonSel, seasonGenre, debouncedQuery, retryKey]);
 
   useEffect(() => {
-    if (mode !== 'rankings' || debouncedQuery) return;
+    if (tab === 'seasonal' || debouncedQuery) return;
+    const rankingType: MediaType = tab === 'manga' ? 'MANGA' : 'ANIME';
     const controller = new AbortController();
     setRankingsLoading(true);
     setError(null);
 
     Promise.all([
-      fetchRankingMedia(mediaType, 'TRENDING_DESC', { perPage: 9, signal: controller.signal }),
-      fetchRankingMedia(mediaType, 'POPULARITY_DESC', { perPage: 9, signal: controller.signal }),
+      fetchRankingMedia(rankingType, 'TRENDING_DESC', { perPage: 9, signal: controller.signal }),
+      fetchRankingMedia(rankingType, 'POPULARITY_DESC', { perPage: 9, signal: controller.signal }),
     ])
       .then(([trendingList, popularList]) => {
         if (controller.signal.aborted) return;
@@ -140,7 +152,7 @@ export function DiscoverView({
       });
 
     return () => controller.abort();
-  }, [mode, mediaType, debouncedQuery, retryKey]);
+  }, [tab, debouncedQuery, retryKey]);
 
   useEffect(() => {
     if (!debouncedQuery) {
@@ -153,7 +165,7 @@ export function DiscoverView({
     setSearching(true);
     setError(null);
 
-    searchMedia(debouncedQuery, mediaType, { perPage: 15, signal: controller.signal })
+    searchMedia(debouncedQuery, searchType, { perPage: 15, signal: controller.signal })
       .then((results) => {
         if (!controller.signal.aborted) setSearchResults(results);
       })
@@ -166,7 +178,7 @@ export function DiscoverView({
       });
 
     return () => controller.abort();
-  }, [debouncedQuery, mediaType, retryKey]);
+  }, [debouncedQuery, searchType, retryKey]);
 
   const currentSeason = getCurrentAnimeSeason();
   const nextSeason = shiftAnimeSeason(currentSeason, 1);
@@ -181,7 +193,7 @@ export function DiscoverView({
           inputMode="search"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={`Buscar ${mediaType === 'ANIME' ? 'animes' : 'mangás'} no AniList...`}
+          placeholder={`Buscar ${activeMediaType === 'ANIME' ? 'animes' : 'mangás'}...`}
           className="w-full rounded-2xl border border-white/10 bg-[var(--bg-card)] py-3 pr-10 pl-10 text-sm text-white placeholder-slate-400 outline-none transition focus:border-white/30"
         />
         {searchInput && (
@@ -196,68 +208,60 @@ export function DiscoverView({
         )}
       </div>
 
-      {/* Mode Switcher + Type Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {!debouncedQuery && (
-          <div className="grid w-full grid-cols-2 rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
-            <button
-              type="button"
-              onClick={() => setMode('seasonal')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
-                mode === 'seasonal' ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
-              }`}
-              style={
-                mode === 'seasonal'
-                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
-                  : undefined
-              }
-            >
-              <CalendarDays className="h-3.5 w-3.5" />
-              Temporada
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('rankings')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition ${
-                mode === 'rankings' ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
-              }`}
-              style={
-                mode === 'rankings'
-                  ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
-                  : undefined
-              }
-            >
-              <Flame className="h-3.5 w-3.5" />
-              Rankings
-            </button>
-          </div>
-        )}
-
-        {(debouncedQuery || mode === 'rankings') && (
-          <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
-            {(['ANIME', 'MANGA'] as const).map((type) => {
-              const active = mediaType === type;
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => setMediaType(type)}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                    active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                  style={
-                    active
-                      ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
-                      : undefined
-                  }
-                >
-                  {type === 'ANIME' ? 'Animes' : 'Mangás'}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {/* Option B: Single-Row 3-Tab Switcher (Temporada | Animes | Mangás) OR Search Type Toggle */}
+      {!debouncedQuery ? (
+        <div className="grid w-full grid-cols-3 rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
+          {(
+            [
+              { id: 'seasonal', label: 'Temporada' },
+              { id: 'anime', label: 'Animes' },
+              { id: 'manga', label: 'Mangás' },
+            ] as const
+          ).map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectTab(item.id)}
+                className={`rounded-xl py-2 text-xs font-semibold transition ${
+                  active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                }`}
+                style={
+                  active
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
+                    : undefined
+                }
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="inline-flex rounded-2xl border border-white/10 bg-[var(--bg-card)] p-1">
+          {(['ANIME', 'MANGA'] as const).map((type) => {
+            const active = searchType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setSearchType(type)}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  active ? 'shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                }`}
+                style={
+                  active
+                    ? { backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }
+                    : undefined
+                }
+              >
+                {type === 'ANIME' ? 'Animes' : 'Mangás'}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {error && (
         <div
@@ -298,7 +302,7 @@ export function DiscoverView({
             />
           )}
         </div>
-      ) : mode === 'seasonal' ? (
+      ) : tab === 'seasonal' ? (
         <div className="space-y-3.5">
           {/* Option 1: Single Compact Season Row */}
           <div className="flex items-center justify-between gap-2">
@@ -399,7 +403,9 @@ export function DiscoverView({
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Flame className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-              <h2 className="font-display text-sm font-bold text-white">Em Alta</h2>
+              <h2 className="font-display text-sm font-bold text-white">
+                {tab === 'manga' ? 'Mangás em Alta' : 'Animes em Alta'}
+              </h2>
             </div>
             {rankingsLoading ? (
               <SkeletonGrid count={6} />
@@ -418,7 +424,9 @@ export function DiscoverView({
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-              <h2 className="font-display text-sm font-bold text-white">Populares</h2>
+              <h2 className="font-display text-sm font-bold text-white">
+                {tab === 'manga' ? 'Mangás Populares' : 'Animes Populares'}
+              </h2>
             </div>
             {rankingsLoading ? (
               <SkeletonGrid count={6} />

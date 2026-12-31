@@ -42,23 +42,7 @@ interface DiscoverViewProps {
 
 type DiscoverTab = 'seasonal' | 'anime' | 'manga';
 
-const DISCOVER_GENRES: Array<{ value: string; label: string }> = [
-  { value: 'ALL', label: 'Todos' },
-  { value: 'Action', label: 'Ação' },
-  { value: 'Adventure', label: 'Aventura' },
-  { value: 'Comedy', label: 'Comédia' },
-  { value: 'Drama', label: 'Drama' },
-  { value: 'Fantasy', label: 'Fantasia' },
-  { value: 'Mystery', label: 'Mistério' },
-  { value: 'Psychological', label: 'Psicológico' },
-  { value: 'Romance', label: 'Romance' },
-  { value: 'Sci-Fi', label: 'Sci-Fi' },
-  { value: 'Slice of Life', label: 'Slice of Life' },
-  { value: 'Supernatural', label: 'Sobrenatural' },
-  { value: 'Sports', label: 'Esportes' },
-  { value: 'Horror', label: 'Terror' },
-  { value: 'Thriller', label: 'Suspense' },
-];
+import { DISCOVER_GENRES } from '../../domain/genres';
 
 const SHORT_RELEASE_LABEL: Record<MediaReleaseStatus, string> = {
   RELEASING: 'No ar',

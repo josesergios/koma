@@ -190,6 +190,7 @@ export function AppShell({
         {toasts.map((toast) => (
           <div
             key={toast.id}
+            role={toast.tone === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md transition ${
               toast.tone === 'error'
                 ? 'border-rose-500/30 bg-rose-950/90 text-rose-100 on-cover'

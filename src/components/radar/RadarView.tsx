@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, BellOff, CalendarClock, ExternalLink, Play, Plus } from 'lucide-react';
 import { resolveStremioDeepLink } from '../../services/stremio';
 import { buildRadarReleases, type RadarReleaseItem } from '../../domain/schedule';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
+import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import type { EnrichedLibraryEntry } from '../../types/library';
 
 interface RadarViewProps {
@@ -44,6 +45,8 @@ export function RadarView({
   onIncrementEntryId,
 }: RadarViewProps) {
   const [confirmItem, setConfirmItem] = useState<RadarReleaseItem | null>(null);
+  const closeConfirm = useCallback(() => setConfirmItem(null), []);
+  useModalBackHandler(confirmItem !== null, closeConfirm);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {

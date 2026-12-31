@@ -22,7 +22,7 @@ interface NewsFeedPayload {
   articles: NewsArticleItem[];
 }
 
-type SourceFilter = 'ALL' | 'intoxianime' | 'jbox' | 'animeunited' | 'anmtv';
+type SourceFilter = 'ALL' | 'intoxianime' | 'jbox' | 'animeunited';
 
 const SOURCE_PILLS: Array<{ id: SourceFilter; label: string }> = [
   { id: 'ALL', label: 'Todas' },

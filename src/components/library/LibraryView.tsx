@@ -27,31 +27,12 @@ import {
   type MediaType,
   type TitleLanguage,
 } from '../../types/media';
+import { getGenreLabelPt } from '../../domain/genres';
 import { SkeletonGrid } from '../ui/SkeletonCard';
 import { EditEntryModal } from './EditEntryModal';
+import { LibraryFilterPanel } from './LibraryFilterPanel';
 import { MediaCard } from './MediaCard';
 import { QuickActionsSheet } from './QuickActionsSheet';
-
-const GENRE_LABEL_PT: Record<string, string> = {
-  Action: 'Ação',
-  Adventure: 'Aventura',
-  Comedy: 'Comédia',
-  Drama: 'Drama',
-  Ecchi: 'Ecchi',
-  Fantasy: 'Fantasia',
-  Horror: 'Terror',
-  'Mahou Shoujo': 'Mahou Shoujo',
-  Mecha: 'Mecha',
-  Music: 'Música',
-  Mystery: 'Mistério',
-  Psychological: 'Psicológico',
-  Romance: 'Romance',
-  'Sci-Fi': 'Sci-Fi',
-  'Slice of Life': 'Slice of Life',
-  Sports: 'Esportes',
-  Supernatural: 'Sobrenatural',
-  Thriller: 'Suspense',
-};
 
 interface LibraryViewProps {
   entries: LibraryEntry[];
@@ -637,7 +618,7 @@ export function LibraryView({
                                   ? 'OVA / ONA'
                                   : 'TV'
                               : hasActiveGenre
-                                ? (GENRE_LABEL_PT[genreFilter] ?? genreFilter)
+                                ? getGenreLabelPt(genreFilter)
                                 : hasActiveSort
                                   ? 'Ordem'
                                   : releaseFilter === 'RELEASING'
@@ -664,146 +645,26 @@ export function LibraryView({
               </div>
 
               {showExtraFilters && (
-                <div className="space-y-2 rounded-2xl border border-white/5 bg-[var(--bg-card)]/60 p-2.5">
-                  {(releaseFilter !== 'ALL' ||
-                    genreFilter !== 'ALL' ||
-                    sortBy !== 'recent' ||
-                    animeFormat !== 'ALL' ||
-                    searchQuery.trim() !== '') && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReleaseFilter('ALL');
-                        setGenreFilter('ALL');
-                        setAnimeFormat('ALL');
-                        setSearchQuery('');
-                        onSelectSortBy('recent');
-                      }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-white/25 hover:text-white"
-                    >
-                      <X className="h-3 w-3" /> Limpar filtros
-                    </button>
-                  )}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { value: 'ALL', label: 'Todos' },
-                        { value: 'RELEASING', label: 'Em andamento' },
-                        { value: 'FINISHED', label: 'Finalizados' },
-                      ] as const
-                    ).map((chip) => {
-                      const active = releaseFilter === chip.value;
-                      return (
-                        <button
-                          key={chip.value}
-                          type="button"
-                          onClick={() => setReleaseFilter(chip.value)}
-                          className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
-                            active
-                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
-                              : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          {chip.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Ordenar
-                    </span>
-                    {(
-                      [
-                        { value: 'recent', label: 'Recentes' },
-                        { value: 'title', label: 'A–Z' },
-                        { value: 'progress', label: 'Progresso' },
-                        { value: 'score', label: 'Nota' },
-                      ] as const
-                    ).map((chip) => {
-                      const active = sortBy === chip.value;
-                      return (
-                        <button
-                          key={chip.value}
-                          type="button"
-                          onClick={() => onSelectSortBy(chip.value)}
-                          className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
-                            active
-                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
-                              : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          {chip.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {availableGenres.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Gênero
-                      </span>
-                      {['ALL', ...availableGenres].map((g) => {
-                        const active = genreFilter === g;
-                        return (
-                          <button
-                            key={g}
-                            type="button"
-                            onClick={() => setGenreFilter(g)}
-                            className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
-                              active
-                                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
-                                : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-                            }`}
-                          >
-                            {g === 'ALL' ? 'Todos' : (GENRE_LABEL_PT[g] ?? g)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {filters.type === 'ANIME' && (
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
-                      {(
-                        [
-                          { value: 'ALL', label: 'Todos os formatos' },
-                          { value: 'TV', label: 'TV' },
-                          { value: 'MOVIE', label: 'Filmes' },
-                          { value: 'OVA_ONA', label: 'OVA / ONA' },
-                        ] as const
-                      ).map((chip) => {
-                        const active = animeFormat === chip.value;
-                        return (
-                          <button
-                            key={chip.value}
-                            type="button"
-                            onClick={() => setAnimeFormat(chip.value)}
-                            className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
-                              active
-                                ? ''
-                                : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
-                            }`}
-                            style={
-                              active
-                                ? {
-                                    borderColor: 'color-mix(in srgb, var(--accent) 55%, transparent)',
-                                    backgroundColor:
-                                      'color-mix(in srgb, var(--accent) 16%, transparent)',
-                                    color: 'var(--accent)',
-                                  }
-                                : undefined
-                            }
-                          >
-                            {chip.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                <LibraryFilterPanel
+                  mediaTypeFilter={filters.type}
+                  releaseFilter={releaseFilter}
+                  animeFormat={animeFormat}
+                  genreFilter={genreFilter}
+                  availableGenres={availableGenres}
+                  sortBy={sortBy}
+                  searchQuery={searchQuery}
+                  onSelectRelease={setReleaseFilter}
+                  onSelectAnimeFormat={setAnimeFormat}
+                  onSelectGenre={setGenreFilter}
+                  onSelectSortBy={onSelectSortBy}
+                  onClearAll={() => {
+                    setReleaseFilter('ALL');
+                    setGenreFilter('ALL');
+                    setAnimeFormat('ALL');
+                    setSearchQuery('');
+                    onSelectSortBy('recent');
+                  }}
+                />
               )}
             </div>
           )}

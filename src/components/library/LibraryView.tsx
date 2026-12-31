@@ -138,13 +138,18 @@ export function LibraryView({
 
   const behindTotalCount = useMemo(
     () =>
-      entries.filter((e) => getBehindEpisodeCount(e, mediaMap.get(e.anilistId)) > 0).length,
-    [entries, mediaMap]
+      filterLibraryEntries(entries, { ...filters, status: 'WATCHING' }).filter(
+        (e) => getBehindEpisodeCount(e, mediaMap.get(e.anilistId)) > 0
+      ).length,
+    [entries, filters, mediaMap]
   );
 
   const notStartedTotalCount = useMemo(
-    () => entries.filter((e) => e.progress === 0 && e.status !== 'COMPLETED').length,
-    [entries]
+    () =>
+      filterLibraryEntries(entries, { ...filters, status: 'ALL' }).filter(
+        (e) => e.progress === 0 && e.status !== 'COMPLETED'
+      ).length,
+    [entries, filters]
   );
 
   const filtered = useMemo(() => {

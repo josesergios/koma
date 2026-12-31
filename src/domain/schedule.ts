@@ -4,6 +4,9 @@ export interface RadarReleaseItem {
   entryId: string;
   anilistId: number;
   title: string;
+  englishTitle: string | null;
+  romajiTitle: string | null;
+  progress: number;
   coverImage: string;
   episode: number;
   airingAtMs: number;
@@ -63,6 +66,9 @@ export function buildRadarReleases(
       entryId: entry.id,
       anilistId: entry.anilistId,
       title: media.title,
+      englishTitle: media.englishTitle,
+      romajiTitle: media.romajiTitle,
+      progress: entry.progress,
       coverImage: media.coverImage,
       episode: media.nextAiringEpisode.episode,
       airingAtMs,

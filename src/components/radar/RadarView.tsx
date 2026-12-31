@@ -43,6 +43,7 @@ export function RadarView({
   onInspectEntryId,
   onIncrementEntryId,
 }: RadarViewProps) {
+  const [confirmItem, setConfirmItem] = useState<RadarReleaseItem | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -213,7 +214,14 @@ export function RadarView({
                       <div className="flex shrink-0 flex-col gap-1.5">
                         <button
                           type="button"
-                          onClick={() => onIncrementEntryId(item.entryId)}
+                          onClick={() => {
+                            // item.episode is the next (unreleased) episode.
+                            if (item.progress + 1 >= item.episode) {
+                              setConfirmItem(item);
+                            } else {
+                              onIncrementEntryId(item.entryId);
+                            }
+                          }}
                           aria-label={`Marcar +1 episódio de ${item.title}`}
                           className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-app)] text-slate-300 transition hover:border-white/25 hover:text-white"
                         >
@@ -225,8 +233,8 @@ export function RadarView({
                             const link = await resolveStremioDeepLink({
                               id: item.anilistId,
                               title: item.title,
-                              englishTitle: null,
-                              romajiTitle: null,
+                              englishTitle: item.englishTitle,
+                              romajiTitle: item.romajiTitle,
                             });
                             window.location.href = link;
                           }}
@@ -254,6 +262,46 @@ export function RadarView({
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {confirmItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirmar episódio ainda não lançado"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmItem(null);
+          }}
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[var(--bg-card)] p-5">
+            <h3 className="font-display text-base font-bold text-white">Episódio ainda não saiu</h3>
+            <p className="mt-2 text-sm text-slate-300">
+              O episódio {confirmItem.progress + 1} de{' '}
+              <span className="font-semibold text-white">{confirmItem.title}</span> vai ao ar em{' '}
+              {confirmItem.countdownLabel}. Marcar como assistido mesmo assim?
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmItem(null)}
+                className="rounded-xl border border-white/10 py-2.5 text-sm font-semibold text-slate-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onIncrementEntryId(confirmItem.entryId);
+                  setConfirmItem(null);
+                }}
+                className="rounded-xl py-2.5 text-sm font-semibold text-black"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                Marcar
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

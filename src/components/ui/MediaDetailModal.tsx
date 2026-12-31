@@ -16,6 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
+import { formatRelativeTime, NEWS_UPDATED_EVENT } from '../news/NewsView';
 import { findNewsForMedia } from '../../domain/newsMatch';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
@@ -42,9 +43,19 @@ interface NewsLite {
   publishedAt: string;
 }
 
+const NEWS_MAX_AGE_MS = 10 * 60 * 1000;
 let newsPromise: Promise<NewsLite[]> | null = null;
+let newsLoadedAt = 0;
+if (typeof window !== 'undefined') {
+  // Refresh when the News tab fetched a newer feed.
+  window.addEventListener(NEWS_UPDATED_EVENT, () => {
+    newsPromise = null;
+  });
+}
 function loadNewsOnce(): Promise<NewsLite[]> {
+  if (newsPromise && Date.now() - newsLoadedAt > NEWS_MAX_AGE_MS) newsPromise = null;
   if (!newsPromise) {
+    newsLoadedAt = Date.now();
     newsPromise = fetch(`${import.meta.env.BASE_URL}news.json`)
       .then((r) => (r.ok ? r.json() : { articles: [] }))
       .then((d: { articles?: NewsLite[] }) => (Array.isArray(d.articles) ? d.articles : []))
@@ -619,7 +630,9 @@ export function MediaDetailModal({
                         <p className="line-clamp-2 text-xs font-semibold text-slate-200">
                           {n.title}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-slate-500">{n.source}</p>
+                        <p className="mt-0.5 text-[10px] text-slate-500">
+                          {n.source} • {formatRelativeTime(n.publishedAt)}
+                        </p>
                       </a>
                     </li>
                   );

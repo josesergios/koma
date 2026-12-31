@@ -32,6 +32,27 @@ import { EditEntryModal } from './EditEntryModal';
 import { MediaCard } from './MediaCard';
 import { QuickActionsSheet } from './QuickActionsSheet';
 
+const GENRE_LABEL_PT: Record<string, string> = {
+  Action: 'Ação',
+  Adventure: 'Aventura',
+  Comedy: 'Comédia',
+  Drama: 'Drama',
+  Ecchi: 'Ecchi',
+  Fantasy: 'Fantasia',
+  Horror: 'Terror',
+  'Mahou Shoujo': 'Mahou Shoujo',
+  Mecha: 'Mecha',
+  Music: 'Música',
+  Mystery: 'Mistério',
+  Psychological: 'Psicológico',
+  Romance: 'Romance',
+  'Sci-Fi': 'Sci-Fi',
+  'Slice of Life': 'Slice of Life',
+  Sports: 'Esportes',
+  Supernatural: 'Sobrenatural',
+  Thriller: 'Suspense',
+};
+
 interface LibraryViewProps {
   entries: LibraryEntry[];
   mediaMap: Map<number, MediaMetadata>;
@@ -136,6 +157,7 @@ export function LibraryView({
   const [specialStatus, setSpecialStatus] = useState<SpecialStatus>('NONE');
   const [releaseFilter, setReleaseFilter] = useState<ReleaseFilter>('ALL');
   const [animeFormat, setAnimeFormat] = useState<AnimeFormatFilter>('ALL');
+  const [genreFilter, setGenreFilter] = useState<string>('ALL');
   const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingEntry, setEditingEntry] = useState<LibraryEntry | null>(null);
@@ -151,11 +173,25 @@ export function LibraryView({
     setSpecialStatus('NONE');
     setReleaseFilter('ALL');
     setAnimeFormat('ALL');
+    setGenreFilter('ALL');
     setShowExtraFilters(false);
     setSearchQuery('');
     setSelectionMode(false);
     setSelectedIds(new Set());
   }, [resetSignal]);
+
+  const availableGenres = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of entries) {
+      if (filters.type !== 'ALL' && entry.type !== filters.type) continue;
+      for (const g of mediaMap.get(entry.anilistId)?.genres ?? []) {
+        counts.set(g, (counts.get(g) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
+      .map(([g]) => g);
+  }, [entries, filters.type, mediaMap]);
 
   const behindTotalCount = useMemo(
     () =>
@@ -215,9 +251,16 @@ export function LibraryView({
           )
         : byRelease;
 
+    const byGenre =
+      genreFilter === 'ALL'
+        ? byFormat
+        : byFormat.filter((entry) =>
+            (mediaMap.get(entry.anilistId)?.genres ?? []).includes(genreFilter)
+          );
+
     const q = normalizeSearch(searchQuery.trim());
     const matched = q
-      ? byFormat.filter((entry) => {
+      ? byGenre.filter((entry) => {
           const media = mediaMap.get(entry.anilistId);
           if (!media) return String(entry.anilistId).includes(q);
           const haystack = normalizeSearch(
@@ -236,7 +279,7 @@ export function LibraryView({
           );
           return haystack.includes(q);
         })
-      : byFormat;
+      : byGenre;
 
     if (sortBy === 'recent') return matched;
 
@@ -267,6 +310,7 @@ export function LibraryView({
     specialStatus,
     releaseFilter,
     animeFormat,
+    genreFilter,
     searchQuery,
     mediaMap,
     sortBy,
@@ -561,9 +605,15 @@ export function LibraryView({
                 <div className="flex items-center gap-1.5">
                   {(() => {
                     const hasActiveFormat = filters.type === 'ANIME' && animeFormat !== 'ALL';
-                    const hasActiveExtra = releaseFilter !== 'ALL' || hasActiveFormat;
+                    const hasActiveGenre = genreFilter !== 'ALL';
+                    const hasActiveSort = sortBy !== 'recent';
+                    const hasActiveExtra =
+                      releaseFilter !== 'ALL' || hasActiveFormat || hasActiveGenre || hasActiveSort;
                     const activeCount =
-                      (releaseFilter !== 'ALL' ? 1 : 0) + (hasActiveFormat ? 1 : 0);
+                      (releaseFilter !== 'ALL' ? 1 : 0) +
+                      (hasActiveFormat ? 1 : 0) +
+                      (hasActiveGenre ? 1 : 0) +
+                      (hasActiveSort ? 1 : 0);
                     return (
                       <button
                         type="button"
@@ -586,7 +636,11 @@ export function LibraryView({
                                 : animeFormat === 'OVA_ONA'
                                   ? 'OVA / ONA'
                                   : 'TV'
-                              : releaseFilter === 'RELEASING'
+                              : hasActiveGenre
+                                ? (GENRE_LABEL_PT[genreFilter] ?? genreFilter)
+                                : hasActiveSort
+                                  ? 'Ordem'
+                                  : releaseFilter === 'RELEASING'
                                 ? 'No ar'
                                 : releaseFilter === 'FINISHED'
                                   ? 'Finalizados'
@@ -611,6 +665,25 @@ export function LibraryView({
 
               {showExtraFilters && (
                 <div className="space-y-2 rounded-2xl border border-white/5 bg-[var(--bg-card)]/60 p-2.5">
+                  {(releaseFilter !== 'ALL' ||
+                    genreFilter !== 'ALL' ||
+                    sortBy !== 'recent' ||
+                    animeFormat !== 'ALL' ||
+                    searchQuery.trim() !== '') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReleaseFilter('ALL');
+                        setGenreFilter('ALL');
+                        setAnimeFormat('ALL');
+                        setSearchQuery('');
+                        onSelectSortBy('recent');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-white/25 hover:text-white"
+                    >
+                      <X className="h-3 w-3" /> Limpar filtros
+                    </button>
+                  )}
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
@@ -666,6 +739,31 @@ export function LibraryView({
                       );
                     })}
                   </div>
+
+                  {availableGenres.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        Gênero
+                      </span>
+                      {['ALL', ...availableGenres].map((g) => {
+                        const active = genreFilter === g;
+                        return (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => setGenreFilter(g)}
+                            className={`rounded-xl border px-3 py-1 text-[11px] font-semibold transition ${
+                              active
+                                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                                : 'border-white/10 bg-[var(--bg-card)] text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            {g === 'ALL' ? 'Todos' : (GENRE_LABEL_PT[g] ?? g)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {filters.type === 'ANIME' && (
                     <div className="flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2">

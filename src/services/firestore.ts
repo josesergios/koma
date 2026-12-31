@@ -8,7 +8,19 @@ import {
   type Timestamp,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { getFirebaseDb } from '../config/firebase';
+import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getFirebaseApp } from '../config/firebase';
+let dbInstance: Firestore | null = null;
+
+function getFirebaseDb(): Firestore | null {
+  const app = getFirebaseApp();
+  if (!app) return null;
+  if (!dbInstance) {
+    dbInstance = getFirestore(app);
+  }
+  return dbInstance;
+}
+
 import { sanitizeCustomUrl } from '../domain/urlSanitizer';
 import { makeEntryId, type EntryStatus, type LibraryEntry } from '../types/library';
 import type { MediaType } from '../types/media';

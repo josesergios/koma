@@ -497,14 +497,6 @@ export function App() {
             const entry = entryById.get(entryId);
             if (!entry) return;
             const media = mediaMap.get(entry.anilistId) ?? null;
-            const nextAiring = media?.nextAiringEpisode?.episode;
-            // Next unreleased episode is `nextAiring`; the last aired is nextAiring - 1.
-            if (nextAiring && entry.progress + 1 >= nextAiring) {
-              const ok = window.confirm(
-                `O episódio ${entry.progress + 1} ainda não foi ao ar. Marcar como assistido mesmo assim?`
-              );
-              if (!ok) return;
-            }
             void handleIncrement(entry, media);
           }}
         />

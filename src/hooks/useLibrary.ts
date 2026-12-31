@@ -4,7 +4,7 @@ import {
   subscribeToUserLibrary,
   upsertLibraryEntry,
   type UpsertEntryInput,
-} from '../services/firestore';
+} from '../services/firestoreLazy';
 import { computeIncrementProgress } from '../domain/entryRules';
 import { makeEntryId, type EntryStatus, type LibraryEntry } from '../types/library';
 import type { MediaMetadata } from '../types/media';

@@ -10,7 +10,7 @@ import {
   saveUserPreferences,
   subscribeToUserPreferences,
   type CloudUserPreferences,
-} from '../services/firestore';
+} from '../services/firestoreLazy';
 import type { TitleLanguage } from '../types/media';
 
 const PREFS_KEY = 'koma:prefs:v1';

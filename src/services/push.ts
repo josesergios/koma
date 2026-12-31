@@ -1,4 +1,4 @@
-import { removePushSubscriptionDoc, savePushSubscriptionDoc } from './firestore';
+import { removePushSubscriptionDoc, savePushSubscriptionDoc } from './firestoreLazy';
 
 export function isPushSupported(): boolean {
   return (

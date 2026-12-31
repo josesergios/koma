@@ -29,7 +29,6 @@ const SOURCE_PILLS: Array<{ id: SourceFilter; label: string }> = [
   { id: 'intoxianime', label: 'IntoxiAnime' },
   { id: 'jbox', label: 'JBox' },
   { id: 'animeunited', label: 'Anime United' },
-  { id: 'anmtv', label: 'ANMTV' },
 ];
 
 const NEWS_CACHE_KEY = 'koma:news-cache:v1';
@@ -53,7 +52,9 @@ function writeCachedNews(payload: NewsFeedPayload): void {
   }
 }
 
-function formatRelativeTime(isoDate: string): string {
+export const NEWS_UPDATED_EVENT = 'koma:news-updated';
+
+export function formatRelativeTime(isoDate: string): string {
   const ts = Date.parse(isoDate);
   if (!Number.isFinite(ts)) return '';
   const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60_000));
@@ -121,6 +122,7 @@ export function NewsView({ onNotify }: NewsViewProps) {
           prevUpdatedAtRef.current = data.updatedAt;
           setPayload(data);
           writeCachedNews(data);
+          window.dispatchEvent(new Event(NEWS_UPDATED_EVENT));
 
           if (isManual) {
             setRefreshDone(true);

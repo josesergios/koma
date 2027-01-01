@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Check, Plus } from 'lucide-react';
-import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
+import {
+  formatCardReleaseSchedule,
+  formatMediaLaunchDate,
+  isLongHiatusRelease,
+} from '../../domain/schedule';
 import { makeEntryId } from '../../types/library';
 import {
   getAnimeFormatLabel,
@@ -64,6 +68,7 @@ export function DiscoverGrid({
         const displayTitle = resolveMediaTitle(media, titleLanguage);
         const isUpcoming = media.status === 'NOT_YET_RELEASED';
         const releaseSchedule = formatCardReleaseSchedule(media);
+        const isLongHiatus = isLongHiatusRelease(media);
         const launchDate = formatMediaLaunchDate(media.startDate);
         const isSensitive = isSensitiveMedia(media);
         const shouldBlur = blurAdultCovers && isSensitive;
@@ -139,7 +144,13 @@ export function DiscoverGrid({
                 <div className="on-cover pointer-events-none absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
                   <div className="flex min-w-0 items-center gap-1">
                     {releaseSchedule && (
-                      <span className="truncate rounded-lg bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                      <span
+                        className={`truncate rounded-lg px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm ${
+                          isLongHiatus
+                            ? 'bg-amber-500/85 text-white'
+                            : 'bg-black/85 text-white'
+                        }`}
+                      >
                         {releaseSchedule}
                       </span>
                     )}

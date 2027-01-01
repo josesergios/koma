@@ -456,6 +456,11 @@ export function App() {
           entries={entries}
           mediaMap={mediaMap}
           loading={libraryLoading}
+          refreshingMetadata={metadataLoading}
+          onRefreshMetadata={() => {
+            void refreshMetadata();
+            pushToast('Atualizando episódios e capas...', 'info');
+          }}
           dynamicColors={dynamicColors}
           blurAdultCovers={blurAdultCovers}
           layout={libraryLayout}

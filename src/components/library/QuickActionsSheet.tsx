@@ -43,6 +43,7 @@ export function QuickActionsSheet({
 }: QuickActionsSheetProps) {
   useModalBackHandler(true, onClose);
   const [openingStremio, setOpeningStremio] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const title = resolveMediaTitle(media, titleLanguage, `Obra #${entry.anilistId}`);
   const total = getMediaTotalUnits(media);
@@ -173,13 +174,23 @@ export function QuickActionsSheet({
           <button
             type="button"
             onClick={() => {
+              if (!confirmRemove) {
+                setConfirmRemove(true);
+                return;
+              }
               onClose();
               onRemove();
             }}
-            className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold text-rose-400 transition hover:bg-rose-500/10 active:scale-[0.99]"
+            className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition active:scale-[0.99] ${
+              confirmRemove
+                ? 'border border-rose-500/50 bg-rose-500/20 text-rose-200'
+                : 'text-rose-400 hover:bg-rose-500/10'
+            }`}
           >
-            <Trash2 className="h-4 w-4" />
-            <span>Remover da estante</span>
+            <Trash2 className="h-4 w-4 shrink-0" />
+            <span>
+              {confirmRemove ? 'Toque novamente para confirmar' : 'Remover da estante'}
+            </span>
           </button>
         </div>
       </div>

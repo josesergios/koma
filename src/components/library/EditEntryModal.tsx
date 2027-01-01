@@ -58,7 +58,14 @@ export function EditEntryModal({
     Boolean(entry.rating || entry.notes || entry.customUrl)
   );
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const timer = window.setTimeout(() => setConfirmDelete(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmDelete]);
 
   const totalUnits = getMediaTotalUnits(media);
   const knownLatest = getKnownLatestReleasedUnit(media);
@@ -514,13 +521,24 @@ export function EditEntryModal({
         <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 bg-[var(--bg-app)]/70 px-5 py-3">
           <button
             type="button"
-            onClick={handleDelete}
+            onClick={() => {
+              if (!confirmDelete) {
+                setConfirmDelete(true);
+                return;
+              }
+              void handleDelete();
+            }}
             disabled={saving}
-            aria-label="Remover da estante"
-            title="Remover da estante"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
+            aria-label={confirmDelete ? 'Confirmar remoção da estante' : 'Remover da estante'}
+            title={confirmDelete ? 'Toque novamente para remover' : 'Remover da estante'}
+            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition disabled:opacity-50 ${
+              confirmDelete
+                ? 'border-rose-500/60 bg-rose-500/25 px-3 text-rose-200'
+                : 'w-10 border-rose-500/25 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+            }`}
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4 shrink-0" />
+            {confirmDelete && <span>Confirmar?</span>}
           </button>
 
           <div className="flex items-center gap-2">

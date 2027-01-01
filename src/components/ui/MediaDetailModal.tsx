@@ -17,7 +17,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { getGenreLabelPt } from '../../domain/genres';
-import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
+import {
+  formatDetailReleaseSchedule,
+  formatMediaLaunchDate,
+  isLongHiatusRelease,
+} from '../../domain/schedule';
 import { formatRelativeTime, NEWS_UPDATED_EVENT } from '../news/NewsView';
 import { findNewsForMedia } from '../../domain/newsMatch';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
@@ -233,7 +237,8 @@ export function MediaDetailModal({
   }, [media, knownLatest]);
 
   const launchDate = formatMediaLaunchDate(media.startDate);
-  const releaseSchedule = formatCardReleaseSchedule(media);
+  const releaseSchedule = formatDetailReleaseSchedule(media);
+  const isLongHiatus = isLongHiatusRelease(media);
   const unitShort = media.type === 'ANIME' ? 'Ep.' : 'Cap.';
 
   const safeCustomUrl = getSafeExternalHref(entry?.customUrl);
@@ -417,8 +422,15 @@ export function MediaDetailModal({
                   </span>
                 )}
                 {media.status === 'RELEASING' && releaseSchedule && (
-                  <span className="inline-flex items-center gap-1 text-slate-300">
-                    <CalendarClock className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                  <span
+                    className={`inline-flex items-center gap-1 ${
+                      isLongHiatus ? 'font-semibold text-amber-300' : 'text-slate-300'
+                    }`}
+                  >
+                    <CalendarClock
+                      className="h-3.5 w-3.5"
+                      style={isLongHiatus ? undefined : { color: 'var(--accent)' }}
+                    />
                     {releaseSchedule}
                   </span>
                 )}

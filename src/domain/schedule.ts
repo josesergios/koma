@@ -23,6 +23,8 @@ const TIME_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
   minute: '2-digit',
 });
 
+export const LONG_HIATUS_DAYS = 30;
+
 export function formatCountdown(airingAtMs: number, nowMs: number): string {
   const diffSec = Math.floor((airingAtMs - nowMs) / 1000);
   if (diffSec <= 0) {
@@ -44,6 +46,20 @@ export function formatCountdown(airingAtMs: number, nowMs: number): string {
 
 function capitalize(text: string): string {
   return text.length > 0 ? text[0].toUpperCase() + text.slice(1) : text;
+}
+
+function isSameCalendarDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function formatDayMonth(date: Date): string {
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}`;
 }
 
 /**
@@ -89,29 +105,57 @@ const MONTH_SHORT_NAMES = [
   'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
 ];
 
+type ScheduleMediaLike =
+  | {
+      status?: string;
+      nextAiringEpisode?: { airingAt: number; episode: number } | null;
+      startDate?: { year: number | null; month: number | null; day: number | null } | null;
+    }
+  | null
+  | undefined;
+
 /**
- * Formats a concise release schedule badge for cards:
- * - Releasing with nextAiringEpisode: "Dom • 13:00"
- * - Upcoming with startDate: "Estreia 04/01" or "Estreia Jan/2027"
+ * Returns true when an anime's next airing episode is 30+ days away (long break / hiatus).
+ */
+export function isLongHiatusRelease(media: ScheduleMediaLike, nowMs = Date.now()): boolean {
+  if (!media?.nextAiringEpisode) return false;
+  const diffDays = Math.floor((media.nextAiringEpisode.airingAt * 1000 - nowMs) / 86_400_000);
+  return diffDays >= LONG_HIATUS_DAYS;
+}
+
+/**
+ * Formats a concise, unambiguous release schedule badge for cards:
+ * - Today / Tomorrow: "Hoje • 14:15" / "Amanhã • 14:15"
+ * - Within 6 days (this week): "Dom • 14:15"
+ * - 7–29 days away: "10/01 • em 9d"
+ * - 30+ days away (long break): "Volta 04/04"
+ * - Upcoming with startDate: "Estreia 04/01/2027" or "Estreia Jan/2027"
  */
 export function formatCardReleaseSchedule(
-  media:
-    | {
-        status?: string;
-        nextAiringEpisode?: { airingAt: number; episode: number } | null;
-        startDate?: { year: number | null; month: number | null; day: number | null } | null;
-      }
-    | null
-    | undefined
+  media: ScheduleMediaLike,
+  nowMs = Date.now()
 ): string | null {
   if (!media) return null;
 
   if (media.nextAiringEpisode) {
-    const date = new Date(media.nextAiringEpisode.airingAt * 1000);
-    const dayRaw = WEEKDAY_SHORT_FORMATTER.format(date).replace('.', '');
-    const day = capitalize(dayRaw);
+    const airingAtMs = media.nextAiringEpisode.airingAt * 1000;
+    const date = new Date(airingAtMs);
+    const today = new Date(nowMs);
+    const tomorrow = new Date(nowMs + 86_400_000);
     const time = TIME_FORMATTER.format(date);
-    return `${day} • ${time}`;
+    const diffDays = Math.floor((airingAtMs - nowMs) / 86_400_000);
+
+    if (isSameCalendarDay(date, today)) return `Hoje • ${time}`;
+    if (isSameCalendarDay(date, tomorrow)) return `Amanhã • ${time}`;
+    if (diffDays < 7) {
+      const dayRaw = WEEKDAY_SHORT_FORMATTER.format(date).replace('.', '');
+      return `${capitalize(dayRaw)} • ${time}`;
+    }
+    const ddmm = formatDayMonth(date);
+    if (diffDays >= LONG_HIATUS_DAYS) {
+      return `Volta ${ddmm}`;
+    }
+    return `${ddmm} • em ${diffDays}d`;
   }
 
   if (media.status === 'NOT_YET_RELEASED' && media.startDate?.year) {
@@ -131,6 +175,41 @@ export function formatCardReleaseSchedule(
 }
 
 /**
+ * Formats a richer release schedule label for the Detail modal so users never confuse
+ * next-week or hiatus episodes with this week's airing.
+ */
+export function formatDetailReleaseSchedule(
+  media: ScheduleMediaLike,
+  nowMs = Date.now()
+): string | null {
+  if (!media) return null;
+
+  if (media.nextAiringEpisode) {
+    const airingAtMs = media.nextAiringEpisode.airingAt * 1000;
+    const date = new Date(airingAtMs);
+    const today = new Date(nowMs);
+    const tomorrow = new Date(nowMs + 86_400_000);
+    const time = TIME_FORMATTER.format(date);
+    const diffDays = Math.floor((airingAtMs - nowMs) / 86_400_000);
+    const dayRaw = WEEKDAY_SHORT_FORMATTER.format(date).replace('.', '');
+    const day = capitalize(dayRaw);
+    const ddmm = formatDayMonth(date);
+
+    if (isSameCalendarDay(date, today)) return `Hoje • ${time}`;
+    if (isSameCalendarDay(date, tomorrow)) return `Amanhã • ${time}`;
+    if (diffDays < 7) {
+      return diffDays >= 2 ? `${day} • ${time} (em ${diffDays}d)` : `${day} • ${time}`;
+    }
+    if (diffDays >= LONG_HIATUS_DAYS) {
+      return `Volta ${day}, ${ddmm} (em ${diffDays}d)`;
+    }
+    return `${day}, ${ddmm} • ${time} (em ${diffDays}d)`;
+  }
+
+  return formatCardReleaseSchedule(media, nowMs);
+}
+
+/**
  * Formats the launch date of a specific season/title from AniList startDate:
  * - { year: 2024, month: 10, day: 5 } -> "Out/2024"
  * - { year: 2024, month: null, day: null } -> "2024"
@@ -144,4 +223,3 @@ export function formatMediaLaunchDate(
   }
   return String(startDate.year);
 }
-

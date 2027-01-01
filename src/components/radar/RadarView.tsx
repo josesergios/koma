@@ -18,19 +18,34 @@ interface RadarViewProps {
   onIncrementEntryId: (entryId: string) => void;
 }
 
-function getDayGroupLabel(airingAtMs: number, nowMs: number, weekdayLabel: string): string {
+function getCalendarDateKey(airingAtMs: number): string {
+  const d = new Date(airingAtMs);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getDayGroupMeta(
+  airingAtMs: number,
+  nowMs: number,
+  weekdayLabel: string
+): { label: string; isLongBreak: boolean } {
   const airing = new Date(airingAtMs);
   const today = new Date(nowMs);
   const tomorrow = new Date(nowMs + 86_400_000);
+  const ddmm = `${String(airing.getDate()).padStart(2, '0')}/${String(airing.getMonth() + 1).padStart(2, '0')}`;
+  const diffDays = Math.floor((airingAtMs - nowMs) / 86_400_000);
+  const isLongBreak = diffDays >= 30;
 
   const sameDay = (a: Date, b: Date) =>
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
     a.getDate() === b.getDate();
 
-  if (sameDay(airing, today)) return `Hoje • ${weekdayLabel}`;
-  if (sameDay(airing, tomorrow)) return `Amanhã • ${weekdayLabel}`;
-  return weekdayLabel;
+  if (sameDay(airing, today)) return { label: `Hoje • ${weekdayLabel}, ${ddmm}`, isLongBreak: false };
+  if (sameDay(airing, tomorrow)) return { label: `Amanhã • ${weekdayLabel}, ${ddmm}`, isLongBreak: false };
+  return {
+    label: isLongBreak ? `${weekdayLabel}, ${ddmm} • Pausa longa` : `${weekdayLabel}, ${ddmm}`,
+    isLongBreak,
+  };
 }
 
 export function RadarView({
@@ -56,15 +71,21 @@ export function RadarView({
 
   const groupedReleases = useMemo(() => {
     const releases = buildRadarReleases(items, nowMs);
-    const groups: Array<{ label: string; items: RadarReleaseItem[] }> = [];
+    const groups: Array<{
+      key: string;
+      label: string;
+      isLongBreak: boolean;
+      items: RadarReleaseItem[];
+    }> = [];
 
     for (const item of releases) {
-      const label = getDayGroupLabel(item.airingAtMs, nowMs, item.weekdayLabel);
+      const key = getCalendarDateKey(item.airingAtMs);
       const last = groups[groups.length - 1];
-      if (last && last.label === label) {
+      if (last && last.key === key) {
         last.items.push(item);
       } else {
-        groups.push({ label, items: [item] });
+        const meta = getDayGroupMeta(item.airingAtMs, nowMs, item.weekdayLabel);
+        groups.push({ key, label: meta.label, isLongBreak: meta.isLongBreak, items: [item] });
       }
     }
     return groups;
@@ -157,8 +178,12 @@ export function RadarView({
       ) : (
         <div className="space-y-5">
           {groupedReleases.map((group) => (
-            <div key={group.label} className="space-y-2.5">
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div key={group.key} className="space-y-2.5">
+              <h3
+                className={`font-display text-xs font-bold uppercase tracking-wider ${
+                  group.isLongBreak ? 'text-amber-400' : 'text-slate-400'
+                }`}
+              >
                 {group.label}
               </h3>
 

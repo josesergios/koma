@@ -9,7 +9,11 @@ import {
   Star,
 } from 'lucide-react';
 import { computeProgressPercent, getBehindEpisodeCount } from '../../domain/entryRules';
-import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
+import {
+  formatCardReleaseSchedule,
+  formatMediaLaunchDate,
+  isLongHiatusRelease,
+} from '../../domain/schedule';
 import { getSafeHexColor, type LibraryLayout } from '../../domain/theme';
 import { getSafeExternalHref } from '../../domain/urlSanitizer';
 import type { LibraryEntry } from '../../types/library';
@@ -78,6 +82,7 @@ export function MediaCard({
   const percent = isCompleted ? 100 : computeProgressPercent(entry.progress, totalUnits);
   const behindCount = getBehindEpisodeCount(entry, media);
   const releaseSchedule = formatCardReleaseSchedule(media);
+  const isLongHiatus = isLongHiatusRelease(media);
   const launchDate = formatMediaLaunchDate(media?.startDate);
   const isSensitive = isSensitiveMedia(media);
   const shouldBlur = Boolean(entry.blurCover) || (blurAdultCovers && isSensitive);
@@ -227,8 +232,15 @@ export function MediaCard({
             {releaseSchedule ? (
               <>
                 <span>•</span>
-                <span className="inline-flex items-center gap-1 font-medium text-slate-300">
-                  <CalendarClock className="h-3 w-3" style={{ color: 'var(--accent)' }} />
+                <span
+                  className={`inline-flex items-center gap-1 font-medium ${
+                    isLongHiatus ? 'text-amber-300' : 'text-slate-300'
+                  }`}
+                >
+                  <CalendarClock
+                    className="h-3 w-3"
+                    style={isLongHiatus ? undefined : { color: 'var(--accent)' }}
+                  />
                   {releaseSchedule}
                 </span>
               </>
@@ -467,8 +479,15 @@ export function MediaCard({
             {displayTitle}
           </button>
           {!compact && releaseSchedule ? (
-            <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
-              <CalendarClock className="h-3 w-3 shrink-0" style={{ color: 'var(--accent)' }} />
+            <p
+              className={`mt-1 inline-flex items-center gap-1 text-[10px] font-medium ${
+                isLongHiatus ? 'text-amber-300' : 'text-slate-400'
+              }`}
+            >
+              <CalendarClock
+                className="h-3 w-3 shrink-0"
+                style={isLongHiatus ? undefined : { color: 'var(--accent)' }}
+              />
               <span className="truncate">{releaseSchedule}</span>
             </p>
           ) : compact && media?.startDate?.year ? (

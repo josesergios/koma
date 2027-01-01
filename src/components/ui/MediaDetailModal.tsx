@@ -16,6 +16,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { getGenreLabelPt } from '../../domain/genres';
 import { formatCardReleaseSchedule, formatMediaLaunchDate } from '../../domain/schedule';
 import { formatRelativeTime, NEWS_UPDATED_EVENT } from '../news/NewsView';
 import { findNewsForMedia } from '../../domain/newsMatch';
@@ -138,6 +139,7 @@ export function MediaDetailModal({
     getCachedSynopsisPt(media.id)
   );
   const [showOriginal, setShowOriginal] = useState(false);
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [translateFailed, setTranslateFailed] = useState(false);
 
@@ -147,6 +149,7 @@ export function MediaDetailModal({
 
   useEffect(() => {
     setRevealed(false);
+    setSynopsisExpanded(false);
   }, [media.id]);
 
   useEffect(() => {
@@ -277,6 +280,34 @@ export function MediaDetailModal({
         ? `${media.chapters} capítulos`
         : 'Capítulos em aberto';
 
+  const handleShare = async () => {
+    const url = getSafeExternalHref(media.siteUrl);
+    if (!url) return;
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: displayTitle, url });
+        return;
+      } catch {
+        // User cancelled or share failed; fall back to copy
+      }
+    }
+    onCopyTitle(url);
+  };
+
+  const synopsisText = !media.description
+    ? 'Sinopse indisponível no AniList para esta obra.'
+    : showOriginal || !translatedSynopsis
+      ? media.description
+      : translatedSynopsis;
+  const isLongSynopsis = Boolean(media.description && synopsisText.length > 240);
+  const formatLabel =
+    media.type === 'ANIME' ? (getAnimeFormatLabel(media.format) ?? 'Anime') : 'Mangá';
+  const isCaughtUp =
+    latestReleased !== null &&
+    entry &&
+    entry.progress >= latestReleased &&
+    entry.status !== 'COMPLETED';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 backdrop-blur-sm sm:items-center sm:p-4"
@@ -288,218 +319,229 @@ export function MediaDetailModal({
       }}
     >
       <div className="relative flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--bg-card)] shadow-2xl">
-        {/* Pinned Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fechar detalhes"
-          className="on-cover absolute top-3 right-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-md transition hover:bg-black/85"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        {/* Scrollable Content (Banner + Header + Body inside same scroll container so nothing clips) */}
-        <div className="flex-1 overflow-y-auto">
-          {/* Banner */}
-          <div className="relative h-28 w-full overflow-hidden bg-black/50 sm:h-36">
-            {media.bannerImage ? (
-              <img
-                src={media.bannerImage}
-                alt=""
-                className={`h-full w-full object-cover opacity-80 transition ${
-                  shouldBlur ? 'blur-2xl scale-110' : ''
-                }`}
-              />
-            ) : media.coverImage ? (
-              <img
-                src={media.coverImage}
-                alt=""
-                className="h-full w-full scale-110 object-cover opacity-35 blur-md"
-              />
-            ) : null}
-            <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-card)] via-[var(--bg-card)]/40 to-transparent" />
+        {/* Pinned Clean Top Header Bar */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 bg-[var(--bg-card)] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+            <span
+              className="shrink-0 rounded-md border px-1.5 py-0.5"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                color: 'var(--accent)',
+              }}
+            >
+              {formatLabel}
+            </span>
+            {isSensitiveMedia(media) && (
+              <span className="shrink-0 rounded-md border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-300">
+                18+
+              </span>
+            )}
+            <span className="truncate text-slate-300">
+              {RELEASE_STATUS_LABEL[media.status]}
+              {media.studio ? ` • ${media.studio}` : ''}
+            </span>
           </div>
 
-          <div className="px-5 pb-5">
-            {/* Header with Cover + Title */}
-            <div className="-mt-10 flex items-end gap-3.5 relative z-10">
-              <div className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/50 shadow-xl">
-                {media.coverImage && (
-                  <img
-                    src={media.coverImage}
-                    alt={displayTitle}
-                    className={`h-full w-full object-cover transition ${
-                      shouldBlur ? 'blur-xl scale-110' : ''
-                    }`}
-                  />
-                )}
-                {isBlurredByPolicy && (
-                  <button
-                    type="button"
-                    onClick={() => setRevealed((v) => !v)}
-                    aria-label={revealed ? 'Ocultar capa' : 'Revelar capa'}
-                    className="on-cover absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-black/80 py-1 text-[10px] font-bold text-white backdrop-blur-md transition hover:bg-black"
-                  >
-                    {revealed ? (
-                      <>
-                        <EyeOff className="h-3 w-3" /> Ocultar
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-3 w-3" /> Revelar
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar detalhes"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition hover:bg-white/20 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
-              <div className="min-w-0 flex-1 pt-2 pb-0.5">
-                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider leading-tight">
-                  <span style={{ color: 'var(--accent)' }}>
-                    {media.type === 'ANIME'
-                      ? (getAnimeFormatLabel(media.format) ?? 'Anime')
-                      : 'Mangá'}
-                  </span>
-                  <span className="text-slate-500">•</span>
-                  <span className="text-slate-300">{RELEASE_STATUS_LABEL[media.status]}</span>
-                  {isSensitiveMedia(media) && (
-                    <span className="rounded-md border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-300">
-                      18+
-                    </span>
-                  )}
-                  {media.studio && (
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {/* Compact Hero: Cover + Title + Unified Metadata */}
+          <div className="flex items-start gap-3.5">
+            <div className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-black/50 shadow-xl">
+              {media.coverImage && (
+                <img
+                  src={media.coverImage}
+                  alt={displayTitle}
+                  className={`h-full w-full object-cover transition ${
+                    shouldBlur ? 'blur-xl scale-110' : ''
+                  }`}
+                />
+              )}
+              {isBlurredByPolicy && (
+                <button
+                  type="button"
+                  onClick={() => setRevealed((v) => !v)}
+                  aria-label={revealed ? 'Ocultar capa' : 'Revelar capa'}
+                  className="on-cover absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-black/80 py-1 text-[10px] font-bold text-white backdrop-blur-md transition hover:bg-black"
+                >
+                  {revealed ? (
                     <>
-                      <span className="text-slate-500">•</span>
-                      <span className="truncate text-slate-300">{media.studio}</span>
+                      <EyeOff className="h-3 w-3" /> Ocultar
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3 w-3" /> Revelar
                     </>
                   )}
-                </div>
+                </button>
+              )}
+            </div>
 
+            <div className="min-w-0 flex-1 space-y-2">
+              <div>
                 <h2
                   id="media-detail-title"
-                  className="mt-1 font-display text-base font-extrabold leading-snug text-white sm:text-lg"
+                  className="font-display text-base font-extrabold leading-snug text-white sm:text-lg"
                 >
                   {displayTitle}
                 </h2>
-
                 {media.nativeTitle && media.nativeTitle !== displayTitle && (
                   <p className="mt-0.5 truncate text-xs text-slate-400">{media.nativeTitle}</p>
                 )}
               </div>
+
+              {/* Single compact metadata line */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-300">
+                {media.averageScore !== null && (
+                  <span className="inline-flex items-center gap-1 font-semibold text-amber-400">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {media.averageScore}%
+                  </span>
+                )}
+                {launchDate && (
+                  <span className="inline-flex items-center gap-1 text-slate-300">
+                    <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                    {media.status === 'NOT_YET_RELEASED'
+                      ? (releaseSchedule ?? `Estreia ${launchDate}`)
+                      : launchDate}
+                  </span>
+                )}
+                {media.status === 'RELEASING' && releaseSchedule && (
+                  <span className="inline-flex items-center gap-1 text-slate-300">
+                    <CalendarClock className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                    {releaseSchedule}
+                  </span>
+                )}
+              </div>
+
+              {/* Unified Progress + Latest Released Pill */}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                {entry?.status === 'COMPLETED' ? (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-400">
+                    <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                    {media.type === 'ANIME' ? 'Assistido' : 'Lido'}
+                    {entry.progress > 0 ? ` (${unitShort} ${entry.progress})` : ''}
+                  </span>
+                ) : entry && entry.progress > 0 && latestReleased !== null ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-semibold"
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    <Zap className="h-3.5 w-3.5" />
+                    <span>
+                      {unitShort} {entry.progress} / {latestReleased}
+                    </span>
+                    {isCaughtUp && (
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                        Em dia
+                      </span>
+                    )}
+                  </span>
+                ) : latestReleased !== null ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold"
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+                      backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    <Zap className="h-3.5 w-3.5" />
+                    {media.status === 'FINISHED'
+                      ? unitsText
+                      : `Último: ${unitShort} ${latestReleased}`}
+                  </span>
+                ) : (
+                  <span className="rounded-lg border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-300">
+                    {entry && entry.progress > 0
+                      ? `${unitShort} ${entry.progress}`
+                      : unitsText}
+                  </span>
+                )}
+
+                {entry?.rating && (
+                  <span
+                    className="rounded-lg px-2 py-1 font-semibold"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    ★ {entry.rating}/10
+                  </span>
+                )}
+              </div>
             </div>
-
-          {/* Quick Info Row */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-            {media.averageScore !== null && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 font-semibold text-amber-400">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                {media.averageScore}%
-              </span>
-            )}
-
-            {launchDate && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
-                <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
-                {media.status === 'NOT_YET_RELEASED'
-                  ? (releaseSchedule ?? `Estreia ${launchDate}`)
-                  : `Lançado em ${launchDate}`}
-              </span>
-            )}
-
-            {latestReleased !== null ? (
-              <span
-                className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-semibold"
-                style={{
-                  borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
-                  backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)',
-                  color: 'var(--accent)',
-                }}
-              >
-                <Zap className="h-3.5 w-3.5" />
-                {media.status === 'FINISHED'
-                  ? unitsText
-                  : `Último lançado: ${unitShort} ${latestReleased}`}
-              </span>
-            ) : (
-              <span className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
-                {unitsText}
-              </span>
-            )}
-
-            {media.status === 'RELEASING' && releaseSchedule && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 text-slate-200">
-                <CalendarClock className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                {releaseSchedule}
-              </span>
-            )}
-
-            {entry?.status === 'COMPLETED' ? (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-400">
-                <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                {media.type === 'ANIME' ? 'Assistido' : 'Lido'}
-                {entry.progress > 0 ? ` (${unitShort} ${entry.progress})` : ''}
-              </span>
-            ) : entry && entry.progress > 0 ? (
-              <span className="rounded-xl border border-white/10 bg-[var(--bg-app)] px-2.5 py-1 font-medium text-slate-300">
-                Seu progresso: {unitShort} {entry.progress}
-              </span>
-            ) : null}
-
-            {entry?.rating && (
-              <span
-                className="rounded-xl px-2.5 py-1 font-semibold"
-                style={{
-                  backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)',
-                  color: 'var(--accent)',
-                }}
-              >
-                Sua nota: {entry.rating}/10
-              </span>
-            )}
           </div>
 
-          {/* Copy Name + Trailer + External Links */}
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          {/* Quick Actions Row */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {media.type === 'ANIME' && (
+              <button
+                type="button"
+                disabled={openingStremio}
+                onClick={() => void handleOpenStremio()}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#7B5BF5]/45 bg-[#7B5BF5]/15 px-3 py-2 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#7B5BF5]/70 hover:bg-[#7B5BF5]/25 active:scale-95 disabled:opacity-60"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-[#A78BFA]" />
+                {openingStremio ? 'Abrindo...' : 'Stremio'}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[var(--bg-app)] px-3 py-2 text-xs font-semibold text-slate-100 transition hover:border-white/30 active:scale-95"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/25 active:scale-95"
             >
               {copied ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  Nome copiado
+                  Copiado
                 </>
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                  Copiar nome
+                  Copiar
                 </>
               )}
             </button>
+
+            {media.siteUrl && (
+              <button
+                type="button"
+                onClick={() => void handleShare()}
+                aria-label={`Compartilhar ${displayTitle}`}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/25 active:scale-95"
+              >
+                <Share2 className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+                Enviar
+              </button>
+            )}
 
             {safeTrailerUrl && (
               <a
                 href={safeTrailerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/25 hover:text-white"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/25 hover:text-white"
               >
                 <Play className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
                 Trailer
               </a>
-            )}
-
-            {media.type === 'ANIME' && (
-              <button
-                type="button"
-                disabled={openingStremio}
-                onClick={() => void handleOpenStremio()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#7B5BF5]/45 bg-[#7B5BF5]/15 px-3 py-2 text-xs font-semibold text-[#C4B5FD] transition hover:border-[#7B5BF5]/70 hover:bg-[#7B5BF5]/25 active:scale-95 disabled:opacity-60"
-              >
-                <ExternalLink className="h-3.5 w-3.5 text-[#A78BFA]" />
-                {openingStremio ? 'Abrindo...' : 'Stremio'}
-              </button>
             )}
 
             {safeCustomUrl && (
@@ -507,7 +549,7 @@ export function MediaDetailModal({
                 href={safeCustomUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/25 hover:text-white"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[var(--bg-app)] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-white/25 hover:text-white"
               >
                 <ExternalLink className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
                 Meu link
@@ -554,7 +596,7 @@ export function MediaDetailModal({
             </div>
           )}
 
-          {/* Genres */}
+          {/* Genres in Portuguese */}
           {media.genres.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5">
               {media.genres.map((genre) => (
@@ -562,13 +604,13 @@ export function MediaDetailModal({
                   key={genre}
                   className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-slate-300"
                 >
-                  {genre}
+                  {getGenreLabelPt(genre)}
                 </span>
               ))}
             </div>
           )}
 
-          {/* Synopsis */}
+          {/* Collapsible Synopsis */}
           <div className="mt-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -603,13 +645,23 @@ export function MediaDetailModal({
               )}
             </div>
 
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-              {!media.description
-                ? 'Sinopse indisponível no AniList para esta obra.'
-                : showOriginal || !translatedSynopsis
-                  ? media.description
-                  : translatedSynopsis}
+            <p
+              className={`mt-1.5 text-xs leading-relaxed text-slate-300 ${
+                isLongSynopsis && !synopsisExpanded ? 'line-clamp-4' : ''
+              }`}
+            >
+              {synopsisText}
             </p>
+            {isLongSynopsis && (
+              <button
+                type="button"
+                onClick={() => setSynopsisExpanded((v) => !v)}
+                className="mt-1 text-xs font-semibold transition hover:brightness-110"
+                style={{ color: 'var(--accent)' }}
+              >
+                {synopsisExpanded ? 'Ler menos' : 'Ler mais'}
+              </button>
+            )}
           </div>
 
           {relatedNews.length > 0 && (
@@ -666,46 +718,10 @@ export function MediaDetailModal({
               onQuickRemove={onQuickRemove}
             />
           )}
-          </div>
         </div>
 
-        {/* Footer Action */}
-        <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[var(--bg-app)]/60 px-5 py-3.5">
-          {media.siteUrl ? (
-            <button
-              type="button"
-              onClick={async () => {
-                const url = getSafeExternalHref(media.siteUrl);
-                if (!url) return;
-                if (typeof navigator !== 'undefined' && navigator.share) {
-                  try {
-                    await navigator.share({ title: displayTitle, url });
-                    return;
-                  } catch {
-                    // User cancelled or share failed; fall back to copy
-                  }
-                }
-                onCopyTitle(url);
-              }}
-              aria-label={`Compartilhar ${displayTitle}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              Compartilhar
-            </button>
-          ) : (
-            <span />
-          )}
-
-          <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/5"
-          >
-            Fechar
-          </button>
-
+        {/* Clean Single-Line Footer */}
+        <div className="shrink-0 border-t border-white/10 bg-[var(--bg-app)]/70 px-5 py-3">
           {entry && onOpenEdit ? (
             <button
               type="button"
@@ -713,7 +729,7 @@ export function MediaDetailModal({
                 onClose();
                 onOpenEdit(entry);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold shadow-md transition hover:brightness-110"
+              className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-semibold shadow-md transition hover:brightness-110"
               style={{
                 backgroundColor: 'var(--accent)',
                 color: 'var(--accent-contrast)',
@@ -727,7 +743,7 @@ export function MediaDetailModal({
               type="button"
               disabled={adding}
               onClick={() => void handleAdd()}
-              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold shadow-md transition hover:brightness-110 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-semibold shadow-md transition hover:brightness-110 disabled:opacity-50"
               style={{
                 backgroundColor: 'var(--accent)',
                 color: 'var(--accent-contrast)',
@@ -736,8 +752,15 @@ export function MediaDetailModal({
               <Plus className="h-3.5 w-3.5" />
               {adding ? 'Adicionando...' : 'Adicionar à estante'}
             </button>
-          ) : null}
-          </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full rounded-xl border border-white/10 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/5"
+            >
+              Fechar
+            </button>
+          )}
         </div>
       </div>
     </div>

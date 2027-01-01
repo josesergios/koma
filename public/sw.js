@@ -1,11 +1,11 @@
-const CACHE_NAME = 'koma-shell-v8';
+const CACHE_NAME = 'koma-shell-v9';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        cache.addAll(['./', './manifest.json', './icons/icon.svg', './icons/icon-192.png'])
+        cache.addAll(['./', './manifest.json', './icons/icon.svg?v=2', './icons/icon-192.png?v=2'])
       )
       .catch(() => undefined)
   );
@@ -100,8 +100,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: './icons/icon-192.png',
-      badge: './icons/icon-192.png',
+      icon: './icons/icon-192.png?v=2',
+      badge: './icons/icon-192.png?v=2',
       tag: payload.tag,
       data: { url: payload.url || './' },
     })

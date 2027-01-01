@@ -139,7 +139,7 @@ export function LibraryFilterPanel({
           {(
             [
               { value: 'ALL', label: 'Todos os formatos' },
-              { value: 'TV', label: 'TV' },
+              { value: 'TV', label: 'Séries' },
               { value: 'MOVIE', label: 'Filmes' },
               { value: 'OVA_ONA', label: 'OVA / ONA' },
             ] as const

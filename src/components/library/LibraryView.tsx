@@ -621,7 +621,7 @@ export function LibraryView({
                                 ? 'Filmes'
                                 : animeFormat === 'OVA_ONA'
                                   ? 'OVA / ONA'
-                                  : 'TV'
+                                  : 'Séries'
                               : hasActiveGenre
                                 ? getGenreLabelPt(genreFilter)
                                 : hasActiveSort

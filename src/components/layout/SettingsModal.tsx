@@ -23,6 +23,7 @@ import {
   type ThemeId,
 } from '../../domain/theme';
 import { useModalBackHandler } from '../../hooks/useModalBackHandler';
+import { AnnualReportCard } from './AnnualReportCard';
 import type { EnrichedLibraryEntry, LibraryEntry } from '../../types/library';
 import type { TitleLanguage } from '../../types/media';
 import type { UpsertEntryInput } from '../../services/firestore';
@@ -162,7 +163,7 @@ export function SettingsModal({
               }
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              Perfil &amp; Backup
+              Estatísticas &amp; Backup
             </button>
           </div>
 
@@ -423,6 +424,13 @@ export function SettingsModal({
             </>
           ) : (
             <>
+              {/* Annual Summary Report */}
+              <AnnualReportCard
+                enrichedEntries={enrichedEntries}
+                titleLanguage={titleLanguage}
+                onNotify={onNotify}
+              />
+
               {/* Personal Stats */}
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">

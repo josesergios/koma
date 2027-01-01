@@ -465,7 +465,7 @@ export function DiscoverView({
                 {(
                   [
                     { value: 'ALL', label: 'Todos' },
-                    { value: 'TV', label: 'TV' },
+                    { value: 'TV', label: 'Séries' },
                     { value: 'MOVIE', label: 'Filmes' },
                     { value: 'OVA_ONA', label: 'OVA / ONA' },
                   ] as const

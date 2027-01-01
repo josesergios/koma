@@ -444,6 +444,15 @@ export function App() {
       onSignIn={() => void handleSignIn()}
       onSignOut={() => void handleSignOut()}
       onOpenSettings={() => setSettingsOpen(true)}
+      refreshingMetadata={metadataLoading}
+      onRefreshMetadata={
+        entries.length > 0
+          ? () => {
+              void refreshMetadata();
+              pushToast('Atualizando episódios e capas...', 'info');
+            }
+          : undefined
+      }
       canInstallPwa={pwaInstall.canPromptInstall}
       onInstallPwa={() => void handleInstallPwa()}
       radarBadgeCount={radarCount}
@@ -456,11 +465,6 @@ export function App() {
           entries={entries}
           mediaMap={mediaMap}
           loading={libraryLoading}
-          refreshingMetadata={metadataLoading}
-          onRefreshMetadata={() => {
-            void refreshMetadata();
-            pushToast('Atualizando episódios e capas...', 'info');
-          }}
           dynamicColors={dynamicColors}
           blurAdultCovers={blurAdultCovers}
           layout={libraryLayout}

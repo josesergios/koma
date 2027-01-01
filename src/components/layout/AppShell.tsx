@@ -7,6 +7,7 @@ import {
   LogIn,
   LogOut,
   Newspaper,
+  RefreshCw,
   Sliders,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -23,6 +24,8 @@ interface AppShellProps {
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenSettings: () => void;
+  refreshingMetadata?: boolean;
+  onRefreshMetadata?: () => void;
   canInstallPwa?: boolean;
   onInstallPwa?: () => void;
   radarBadgeCount: number;
@@ -41,6 +44,8 @@ export function AppShell({
   onSignIn,
   onSignOut,
   onOpenSettings,
+  refreshingMetadata = false,
+  onRefreshMetadata,
   canInstallPwa,
   onInstallPwa,
   radarBadgeCount,
@@ -110,6 +115,22 @@ export function AppShell({
               >
                 <Download className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
                 <span>Instalar</span>
+              </button>
+            )}
+
+            {onRefreshMetadata && (
+              <button
+                type="button"
+                onClick={onRefreshMetadata}
+                disabled={refreshingMetadata}
+                aria-label="Atualizar episódios e capas"
+                title="Atualizar episódios e capas"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-card)] text-slate-300 transition hover:border-white/25 hover:text-white active:scale-95 disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${refreshingMetadata ? 'animate-spin' : ''}`}
+                  style={{ color: 'var(--accent)' }}
+                />
               </button>
             )}
 

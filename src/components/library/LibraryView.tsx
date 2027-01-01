@@ -4,7 +4,6 @@ import {
   CheckSquare,
   CloudUpload,
   Compass,
-  RefreshCw,
   Search,
   SlidersHorizontal,
   Star,
@@ -39,8 +38,6 @@ interface LibraryViewProps {
   entries: LibraryEntry[];
   mediaMap: Map<number, MediaMetadata>;
   loading: boolean;
-  refreshingMetadata?: boolean;
-  onRefreshMetadata?: () => void;
   dynamicColors: boolean;
   blurAdultCovers: boolean;
   layout: LibraryLayout;
@@ -116,8 +113,6 @@ export function LibraryView({
   entries,
   mediaMap,
   loading,
-  refreshingMetadata = false,
-  onRefreshMetadata,
   dynamicColors,
   blurAdultCovers,
   layout,
@@ -581,7 +576,7 @@ export function LibraryView({
           {entries.length > 0 && (
             <div className="space-y-2 pt-0.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-slate-400">
+                <p className="whitespace-nowrap text-xs font-medium text-slate-400">
                   <span className="font-display font-bold text-slate-200">Sua Estante</span>{' '}
                   <span>
                     ({filtered.length} {filtered.length === 1 ? 'obra' : 'obras'})
@@ -635,21 +630,6 @@ export function LibraryView({
                       </button>
                     );
                   })()}
-
-                  {onRefreshMetadata && (
-                    <button
-                      type="button"
-                      onClick={onRefreshMetadata}
-                      disabled={refreshingMetadata}
-                      aria-label="Atualizar episódios e capas"
-                      title="Atualizar episódios e capas"
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-xl border border-white/10 bg-[var(--bg-card)] text-slate-300 transition hover:border-white/25 hover:text-white active:scale-95 disabled:opacity-50"
-                    >
-                      <RefreshCw
-                        className={`h-3.5 w-3.5 ${refreshingMetadata ? 'animate-spin' : ''}`}
-                      />
-                    </button>
-                  )}
 
                   {filtered.length > 0 && (
                     <button

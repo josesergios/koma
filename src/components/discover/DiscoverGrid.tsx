@@ -61,7 +61,7 @@ export function DiscoverGrid({
   };
 
   return (
-    <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {items.map((media) => {
         const entryId = makeEntryId(media.type, media.id);
         const alreadyAdded = libraryEntryIds.has(entryId);

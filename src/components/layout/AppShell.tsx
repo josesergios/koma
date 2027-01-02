@@ -58,12 +58,12 @@ export function AppShell({
     <div className="min-h-dvh bg-[var(--bg-app)] text-[var(--text-primary)] flex flex-col transition-colors duration-200">
       {/* Minimalist Top Bar */}
       <header className="sticky top-0 z-30 border-b border-white/5 bg-[var(--bg-app)]/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
           <button
             type="button"
             onClick={() => onTabChange('library')}
             aria-label="Voltar para o início da Estante"
-            className="flex items-center gap-2.5 text-left transition active:scale-95"
+            className="flex items-center gap-2.5 text-left transition active:scale-95 shrink-0"
           >
             <div
               className="flex h-9 w-9 items-center justify-center rounded-xl border bg-[var(--bg-card)] shadow-md"
@@ -104,7 +104,40 @@ export function AppShell({
             </h1>
           </button>
 
-          <div className="flex items-center gap-2">
+          {/* Desktop Horizontal Navigation */}
+          <nav
+            aria-label="Navegação principal (desktop)"
+            className="hidden md:flex items-center gap-1 rounded-2xl border border-white/10 bg-[var(--bg-card)]/75 p-1"
+          >
+            <DesktopNavButton
+              active={activeTab === 'library'}
+              onClick={() => onTabChange('library')}
+              icon={<BookMarked className="h-4 w-4" />}
+              label="Estante"
+              badge={libraryBadgeCount > 0 ? libraryBadgeCount : undefined}
+            />
+            <DesktopNavButton
+              active={activeTab === 'radar'}
+              onClick={() => onTabChange('radar')}
+              icon={<CalendarClock className="h-4 w-4" />}
+              label="Agenda"
+              badge={radarBadgeCount > 0 ? radarBadgeCount : undefined}
+            />
+            <DesktopNavButton
+              active={activeTab === 'discover'}
+              onClick={() => onTabChange('discover')}
+              icon={<Compass className="h-4 w-4" />}
+              label="Descobrir"
+            />
+            <DesktopNavButton
+              active={activeTab === 'news'}
+              onClick={() => onTabChange('news')}
+              icon={<Newspaper className="h-4 w-4" />}
+              label="Notícias"
+            />
+          </nav>
+
+          <div className="flex items-center gap-2 shrink-0">
             {canInstallPwa && onInstallPwa && (
               <button
                 type="button"
@@ -201,12 +234,14 @@ export function AppShell({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-4 pb-28">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-28 md:px-6 md:pt-6 md:pb-14">
+        {children}
+      </main>
 
       {/* Toast Stack */}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-20 z-50 mx-auto flex max-w-md flex-col gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-20 z-50 mx-auto flex max-w-md flex-col gap-2 px-4 md:inset-x-auto md:right-6 md:bottom-6 md:mx-0 md:px-0 md:w-96"
       >
         {toasts.map((toast) => (
           <div
@@ -243,10 +278,10 @@ export function AppShell({
         ))}
       </div>
 
-      {/* Fixed Bottom Navigation */}
+      {/* Fixed Bottom Navigation (Mobile only) */}
       <nav
         aria-label="Navegação principal"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[var(--bg-app)]/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[var(--bg-app)]/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="mx-auto grid max-w-2xl grid-cols-4 px-2 py-2">
           <NavButton
@@ -287,6 +322,42 @@ interface NavButtonProps {
   icon: ReactNode;
   label: string;
   badge?: number;
+}
+
+function DesktopNavButton({ active, onClick, icon, label, badge }: NavButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+        active
+          ? 'shadow-sm'
+          : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
+      }`}
+      style={
+        active
+          ? {
+              backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)',
+              color: 'var(--accent)',
+            }
+          : undefined
+      }
+    >
+      {icon}
+      <span>{label}</span>
+      {badge !== undefined && (
+        <span
+          className="inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold"
+          style={{
+            backgroundColor: 'var(--accent)',
+            color: 'var(--accent-contrast)',
+          }}
+        >
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
+    </button>
+  );
 }
 
 function NavButton({ active, onClick, icon, label, badge }: NavButtonProps) {

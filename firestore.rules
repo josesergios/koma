@@ -62,7 +62,18 @@ service cloud.firestore {
             'titleLanguage',
             'sortBy'
           ])
-          && data.preferences.themeId in ['mono', 'crimson', 'amber', 'midnight', 'light']
+          && data.preferences.themeId in [
+            'mono',
+            'crimson',
+            'amber',
+            'midnight',
+            'light',
+            'oled',
+            'matcha',
+            'amethyst',
+            'terracotta',
+            'sakura'
+          ]
           && data.preferences.dynamicColors is bool
           && (!('blurAdultCovers' in data.preferences) || data.preferences.blurAdultCovers is bool)
           && data.preferences.libraryLayout in ['grid2', 'grid3', 'list']

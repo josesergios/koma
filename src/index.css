@@ -62,33 +62,105 @@
   --accent-contrast: #FFFFFF;
 }
 
+:root[data-theme='oled'] {
+  color-scheme: dark;
+  --bg-app: #000000;
+  --bg-card: #111318;
+  --bg-elevated: #1A1E26;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --border-subtle: rgba(180, 220, 255, 0.11);
+  --accent: #38BDF8;
+  --accent-contrast: #04131D;
+}
+
+:root[data-theme='matcha'] {
+  color-scheme: dark;
+  --bg-app: #0B1210;
+  --bg-card: #131E1A;
+  --bg-elevated: #1B2B25;
+  --text-primary: #ECFDF5;
+  --text-secondary: #8FA99E;
+  --border-subtle: rgba(180, 245, 220, 0.09);
+  --accent: #4ADEA8;
+  --accent-contrast: #062016;
+}
+
+:root[data-theme='amethyst'] {
+  color-scheme: dark;
+  --bg-app: #100D16;
+  --bg-card: #1A1524;
+  --bg-elevated: #241E33;
+  --text-primary: #F5F3FF;
+  --text-secondary: #A39BB5;
+  --border-subtle: rgba(220, 200, 255, 0.10);
+  --accent: #B794F4;
+  --accent-contrast: #140E21;
+}
+
+:root[data-theme='terracotta'] {
+  color-scheme: dark;
+  --bg-app: #130F0E;
+  --bg-card: #1E1816;
+  --bg-elevated: #2A221F;
+  --text-primary: #FAF5F2;
+  --text-secondary: #A89B95;
+  --border-subtle: rgba(255, 220, 205, 0.09);
+  --accent: #E07A5F;
+  --accent-contrast: #1C0E0A;
+}
+
+:root[data-theme='sakura'] {
+  color-scheme: light;
+  --bg-app: #FAF5F6;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #F3E8EB;
+  --text-primary: #23171B;
+  --text-secondary: #7A636B;
+  --border-subtle: rgba(80, 20, 35, 0.11);
+  --accent: #D65A7B;
+  --accent-contrast: #FFFFFF;
+}
+
 /* Light-mode surface text adjustments while preserving white text on dark cover overlays (.on-cover) */
-:root[data-theme='light'] .text-white:not(.on-cover) {
+:root[data-theme='light'] .text-white:not(.on-cover),
+:root[data-theme='sakura'] .text-white:not(.on-cover) {
   color: #0F172A;
 }
 :root[data-theme='light'] .on-cover,
-:root[data-theme='light'] .on-cover * {
+:root[data-theme='light'] .on-cover *,
+:root[data-theme='sakura'] .on-cover,
+:root[data-theme='sakura'] .on-cover * {
   color: #FFFFFF;
 }
 :root[data-theme='light'] .text-slate-100:not(.on-cover),
-:root[data-theme='light'] .text-slate-200:not(.on-cover) {
+:root[data-theme='light'] .text-slate-200:not(.on-cover),
+:root[data-theme='sakura'] .text-slate-100:not(.on-cover),
+:root[data-theme='sakura'] .text-slate-200:not(.on-cover) {
   color: #1E293B;
 }
-:root[data-theme='light'] .text-slate-300:not(.on-cover) {
+:root[data-theme='light'] .text-slate-300:not(.on-cover),
+:root[data-theme='sakura'] .text-slate-300:not(.on-cover) {
   color: #334155;
 }
-:root[data-theme='light'] .text-slate-400:not(.on-cover) {
+:root[data-theme='light'] .text-slate-400:not(.on-cover),
+:root[data-theme='sakura'] .text-slate-400:not(.on-cover) {
   color: #64748B;
 }
 :root[data-theme='light'] .border-white\/5,
 :root[data-theme='light'] .border-white\/10,
-:root[data-theme='light'] .border-white\/15 {
+:root[data-theme='light'] .border-white\/15,
+:root[data-theme='sakura'] .border-white\/5,
+:root[data-theme='sakura'] .border-white\/10,
+:root[data-theme='sakura'] .border-white\/15 {
   border-color: rgba(15, 23, 42, 0.12);
 }
-:root[data-theme='light'] .bg-white\/5 {
+:root[data-theme='light'] .bg-white\/5,
+:root[data-theme='sakura'] .bg-white\/5 {
   background-color: rgba(15, 23, 42, 0.05);
 }
-:root[data-theme='light'] .bg-white\/10 {
+:root[data-theme='light'] .bg-white\/10,
+:root[data-theme='sakura'] .bg-white\/10 {
   background-color: rgba(15, 23, 42, 0.09);
 }
 

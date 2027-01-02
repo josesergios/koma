@@ -174,7 +174,17 @@ export async function removePushSubscriptionDoc(userId: string, subId: string): 
 }
 
 export interface CloudUserPreferences {
-  themeId: 'mono' | 'crimson' | 'amber' | 'midnight' | 'light';
+  themeId:
+    | 'mono'
+    | 'crimson'
+    | 'amber'
+    | 'midnight'
+    | 'light'
+    | 'oled'
+    | 'matcha'
+    | 'amethyst'
+    | 'terracotta'
+    | 'sakura';
   dynamicColors: boolean;
   blurAdultCovers: boolean;
   libraryLayout: 'grid2' | 'grid3' | 'list';

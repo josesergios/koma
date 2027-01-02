@@ -10,9 +10,13 @@ describe('theme helpers', () => {
     expect(getSafeHexColor(null)).toBeNull();
   });
 
-  it('resolves valid themes and falls back to Editorial Crimson', () => {
+  it('resolves valid themes (including new palettes) and falls back to default', () => {
     expect(getThemeById('amber').id).toBe('amber');
     expect(getThemeById('midnight').id).toBe('midnight');
+    expect(getThemeById('oled').id).toBe('oled');
+    expect(getThemeById('matcha').id).toBe('matcha');
+    expect(getThemeById('sakura').isLight).toBe(true);
+    expect(THEMES).toHaveLength(10);
     expect(getThemeById('unknown').id).toBe(THEMES[0].id);
   });
 });

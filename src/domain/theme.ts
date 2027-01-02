@@ -1,4 +1,14 @@
-export type ThemeId = 'mono' | 'crimson' | 'amber' | 'midnight' | 'light';
+export type ThemeId =
+  | 'mono'
+  | 'crimson'
+  | 'amber'
+  | 'midnight'
+  | 'light'
+  | 'oled'
+  | 'matcha'
+  | 'amethyst'
+  | 'terracotta'
+  | 'sakura';
 
 export type LibraryLayout = 'grid2' | 'grid3' | 'list';
 export type LibrarySort = 'recent' | 'title' | 'progress' | 'score';
@@ -64,6 +74,56 @@ export const THEMES: ThemeDefinition[] = [
     bgCard: '#FFFFFF',
     accent: '#E11D48',
     swatch: '#E11D48',
+  },
+  {
+    id: 'oled',
+    name: 'OLED Gelo',
+    description: 'Preto 100% puro AMOLED + azul gelo',
+    isLight: false,
+    bgApp: '#000000',
+    bgCard: '#111318',
+    accent: '#38BDF8',
+    swatch: '#38BDF8',
+  },
+  {
+    id: 'matcha',
+    name: 'Matcha',
+    description: 'Verde noturno descansado + menta suave',
+    isLight: false,
+    bgApp: '#0B1210',
+    bgCard: '#131E1A',
+    accent: '#4ADEA8',
+    swatch: '#4ADEA8',
+  },
+  {
+    id: 'amethyst',
+    name: 'Ametista',
+    description: 'Noite violeta discreta + lilás acetinado',
+    isLight: false,
+    bgApp: '#100D16',
+    bgCard: '#1A1524',
+    accent: '#B794F4',
+    swatch: '#B794F4',
+  },
+  {
+    id: 'terracotta',
+    name: 'Terracota',
+    description: 'Café escuro aconchegante + argila quente',
+    isLight: false,
+    bgApp: '#130F0E',
+    bgCard: '#1E1816',
+    accent: '#E07A5F',
+    swatch: '#E07A5F',
+  },
+  {
+    id: 'sakura',
+    name: 'Sakura',
+    description: 'Modo claro suave com toque cerejeira',
+    isLight: true,
+    bgApp: '#FAF5F6',
+    bgCard: '#FFFFFF',
+    accent: '#D65A7B',
+    swatch: '#D65A7B',
   },
 ];
 
